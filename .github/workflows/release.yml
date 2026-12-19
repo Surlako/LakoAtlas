@@ -1,0 +1,57 @@
+name: Publish LakoAtlas for WowUp
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'LakoAtlas/**'
+      - 'scripts/package.py'
+      - '.github/workflows/release.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lakoatlas-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Validate Lua and build the Forever ZIP
+        run: |
+          python -m pip install --only-binary=:all: lupa==2.9
+          python scripts/package.py
+      - name: Publish new versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag=$(cat dist/tag.txt)
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $tag already exists. Increase the TOC version for a new release."
+            exit 0
+          fi
+          cat > dist/notes.md <<'NOTES'
+          Detailed terrain for individual WoW Forever zones. Undiscovered areas are grayscale and regain color as you explore.
+
+          **WowUp** — Select WoW Forever, then Get Addons → Install from URL and paste `https://github.com/Surlako/LakoAtlas`.
+
+          For manual installation, extract the attached `-forever.zip` into `Interface/AddOns`. Open a zone with **M** and use `/lakoatlas` for settings.
+
+          The package passes offline checks. Live game behavior still needs confirmation.
+          NOTES
+          gh release create "$tag" "dist/LakoAtlas-$tag-forever.zip" dist/release.json \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title "LakoAtlas $tag" --notes-file dist/notes.md

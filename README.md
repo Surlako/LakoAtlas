@@ -1,2 +1,25 @@
 # LakoAtlas
-Detailed terrain on individual WoW Forever zone maps, with grayscale for unexplored areas and optional player tracking.
+
+Detailed terrain on individual zone maps in **World of Warcraft Forever**. Open the map with **M** to see terrain at every zoom level. Unexplored areas appear in grayscale and regain color as your character discovers them.
+
+## Install with WowUp
+
+1. Select the **WoW Forever** game client.
+2. Open **Get Addons → Install from URL**.
+3. Paste `https://github.com/Surlako/LakoAtlas` and choose **Install**.
+
+Use the repository URL so WowUp can check GitHub for new releases. If you previously installed LakoAtlas by hand, install it once through WowUp to connect it to this repository. For a manual installation, extract the `-forever.zip` from the [latest release](https://github.com/Surlako/LakoAtlas/releases/latest) into the Forever client's `Interface/AddOns` folder.
+
+## Using the map
+
+Click **Terrain** in the bottom left to compare with Blizzard's original map. Right-click it or use `/lakoatlas` to change grayscale, place names, extra zoom and player tracking. When tracking is on, dragging the map pauses it for 20 seconds.
+
+The addon uses the terrain installed with the game. It covers 44 outdoor zones and four outdoor capitals. Undercity, Ironforge, continents, the world and instances keep the original map. For the first run, disable other world map replacements to prevent overlapping terrain.
+
+Read the [full guide](LakoAtlas/README.md) for all commands, coverage and testing notes. For a map issue, include the output of `/lakoatlas status` with that zone open.
+
+## Releases
+
+A push to `main` that changes the addon's files runs the release workflow. Increase `## Version` in [LakoAtlas.toc](LakoAtlas/LakoAtlas.toc) to a new three-part version when an update is ready. The workflow checks the Lua files, builds a single-folder Forever archive and publishes a stable GitHub release. Existing versions are left intact.
+
+The terrain index includes numeric file references from OpenMap, credited in [LICENSE-OpenMap.txt](LakoAtlas/LICENSE-OpenMap.txt). No game images are bundled.
