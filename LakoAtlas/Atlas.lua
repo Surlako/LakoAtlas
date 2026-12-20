@@ -3,7 +3,8 @@ local addon, ns = ...
 local events = CreateFrame("Frame")
 local defaults = { enabled=true, fog=true, labels=true, zoom=true, follow=false,
                    button=true, right=false }
-local map, art, ocean, canvas, lastID, width, height, metrics, nameScale, lastProblem
+local map, art, canvas, lastID, width, height, metrics, nameScale, lastProblem
+local namePanX, namePanY
 local late, dirty, elapsed, failed = 0, true, 0, false
 local lastX, lastY, lastZoom, pauseUntil, dragging = nil,nil,nil,0,false
 
@@ -68,11 +69,10 @@ local function canvasLayer(child)
         art = CreateFrame("Frame",nil,child)
         art:Hide()
         art:EnableMouse(false)
-        -- No outdoor minimap tile exists beyond the coast. Fill those cells
-        -- with the coastal water tone instead of exposing parchment squares.
-        ocean = art:CreateTexture(nil, "BACKGROUND", nil, -7)
-        ocean:SetAllPoints(art)
-        ocean:SetColorTexture(26/255, 50/255, 69/255, 1)
+        -- Interior maps, Zephras Isle and loading terrain use a dark backing.
+        local backing = art:CreateTexture(nil, "BACKGROUND", nil, -8)
+        backing:SetAllPoints(art)
+        backing:SetColorTexture(0, 0, 0, 1)
     end
     if child~=canvas then
         canvas = child
@@ -141,7 +141,6 @@ local function update()
         if not dirty or late>0 or not metrics or metrics.readCount~=(revealed and #revealed or 0) then
             metrics = ns.DrawTerrain(art,id,w,h,revealed,layer,ns.db.fog)
             metrics.readCount = revealed and #revealed or 0
-            ocean:SetDesaturated(metrics.gray)
             nameScale = nil
         elseif metrics.masks>0 then
             -- Delayed load of an alpha channel can leave the first reveal
@@ -154,9 +153,13 @@ local function update()
         dirty,lastProblem = false,nil
     end
     local scale = child:GetEffectiveScale() / UIParent:GetEffectiveScale()
-    if positive(scale) and (not nameScale or math.abs(scale-nameScale)>0.001) then
-        nameScale = scale
-        ns.DrawNames(art,id,w,h,scale,metrics)
+    local px = positive(sc.currentScrollX) and sc.currentScrollX or 0.5
+    local py = positive(sc.currentScrollY) and sc.currentScrollY or 0.5
+    if positive(scale) and (not nameScale or math.abs(scale-nameScale)>0.001
+        or (ns.db.labels and not zone.city and
+            (math.abs(px-namePanX)*w*scale>1 or math.abs(py-namePanY)*h*scale>1))) then
+        nameScale, namePanX, namePanY = scale, px, py
+        ns.DrawNames(art,id,w,h,scale,metrics,sc)
     end
     centerPlayer(id)
 end
@@ -232,7 +235,12 @@ local function command(msg)
         if lastProblem then tell(lastProblem) return end
         local zone = ns.zones[lastID]
         if not zone or not metrics then
-            tell("Blizzard map. Open an outdoor zone with M. Terrain is " .. (ns.db.enabled and "on." or "off."))
+            tell("Blizzard map. Open a zone or capital with M. Terrain is " .. (ns.db.enabled and "on." or "off."))
+            return
+        end
+        if zone.city then
+            tell(("%s (%d)  •  %d terrain tiles  •  %d building tiles"):format(
+                zone.name,lastID,metrics.tiles-metrics.buildings,metrics.buildings))
             return
         end
         tell(("%s (%d)  •  %d tiles  •  %d/%d map pieces explored  •  %d masks  •  %s"):format(

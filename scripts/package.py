@@ -1,6 +1,7 @@
 """Validate the addon and build a deterministic WoW Forever release for WowUp."""
 import hashlib
 import json
+import math
 from pathlib import Path
 import re
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
@@ -21,27 +22,47 @@ assert set(entries) == {p.relative_to(folder).as_posix() for p in folder.rglob("
 
 lua = LuaRuntime()
 ns = lua.table()
+modules = lua.table()
 for entry in entries:
     path = folder / entry
     assert path.resolve().is_relative_to(folder) and path.is_file()
     chunk = lua.compile(path.read_text(encoding="utf-8"), name=entry)
-    if entry in ("Data/Terrain.lua", "Data/Areas.lua", "Geography.lua"):
+    modules[entry] = chunk
+    if entry in ("Data/Terrain.lua", "Data/Cities.lua", "Data/Areas.lua", "Geography.lua"):
         chunk("LakoAtlas", ns)
-assert len(list(ns.zones.keys())) >= 48
+assert len(list(ns.zones.keys())) >= 50
+assert set(ns.cityTiles.keys()) == set(range(1453, 1459))
 for map_id, zone in ns.zones.items():
     tiles = ns.GetTiles(map_id)
-    assert len(tiles) and (zone.city or len(ns.areas[map_id]))
+    assert bool(len(tiles)) == (not zone.interior)
+    if zone.city:
+        assert len(ns.cityTiles[map_id]) and ns.areas[map_id] is None
+        ratio = (zone.west-zone.east) / (zone.north-zone.south)
+        for tile in ns.cityTiles[map_id].values():
+            assert tile.id > 0 and tile.w > 0 and tile.h > 0
+            assert tile.level in range(32)
+            # Rotated buildings can extend beyond the clipped city map.
+            c, s = abs(math.cos(tile.rotation)), abs(math.sin(tile.rotation))
+            rx = (tile.w*c + tile.h*s/ratio)/2
+            ry = (tile.h*c + tile.w*s*ratio)/2
+            assert -rx < tile.x + tile.w/2 < 1+rx
+            assert -ry < tile.y + tile.h/2 < 1+ry
+    else:
+        assert len(ns.areas[map_id])
     for tile in tiles.values():
         assert tile.id > 0 and tile.w > 0 and tile.h > 0
         assert 0 <= tile.x < tile.x + tile.w <= 1.000001
         assert 0 <= tile.y < tile.y + tile.h <= 1.000001
         assert 0 <= tile.u0 < tile.u1 <= 1 and 0 <= tile.v0 < tile.v1 <= 1
 assert all(len(ns.GetTiles(m)) == 0 for m in (947, 1414, 1415))
+test = root / "tests" / "render.lua"
+lua.compile(test.read_text(encoding="utf-8"), name=test.name)(ns, modules)
 
 dist = root / "dist"
 dist.mkdir(exist_ok=True)
 asset = dist / f"LakoAtlas-v{version}-forever.zip"
-files = [toc, folder / "LICENSE-OpenMap.txt", folder / "README.md"]
+files = [toc, folder / "LICENSE-OpenMap.txt", folder / "LICENSE-TerrainWorldMap.txt",
+         folder / "README.md"]
 files += [folder / entry for entry in entries]
 with ZipFile(asset, "w") as archive:
     for path in sorted(files):

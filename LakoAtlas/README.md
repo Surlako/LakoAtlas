@@ -1,4 +1,4 @@
-# LakoAtlas 0.1.0
+# LakoAtlas 0.2.0
 
 A standalone terrain layer for the WoW Forever 1.60.1 world map. Open **M** and select a zone. You get detailed terrain at all zoom levels. Unexplored areas are grayscale, and places your current character has discovered appear in color.
 
@@ -6,7 +6,7 @@ A standalone terrain layer for the WoW Forever 1.60.1 world map. Open **M** and 
 
 1. Exit WoW and extract the ZIP into the Forever client's `Interface/AddOns` folder. Check that the path ends in `Interface/AddOns/LakoAtlas/LakoAtlas.toc`.
 2. Enable **LakoAtlas** at character select. For the first run, disable other world map replacements such as OpenMap, LakoMap, LakoTerrainMap and High Fidelity World Map. Leave Questie enabled if you use it.
-3. Open an outdoor zone with **M**. Use the mouse wheel to zoom, drag to pan and right-click the map for the normal parent map. No separate texture pack is needed.
+3. Open a capital or outdoor zone with **M**. Use the mouse wheel to zoom, drag to pan and right-click the map for the normal parent map. No separate texture pack is needed.
 
 This addon has its own settings. You can leave your other addons and their saved files installed.
 
@@ -33,15 +33,16 @@ Use `/lakoatlas` or `/latlas` with a zone open. The following commands also work
 | `/lakoatlas follow` | Toggle player tracking |
 | `/lakoatlas button` | Show or hide the map control |
 | `/lakoatlas refresh` | Redraw the current zone |
-| `/lakoatlas status` | Print the active map ID and terrain and exploration counts |
+| `/lakoatlas status` | Show the map ID, tile count and exploration or building counts |
 
 ## Coverage and testing
 
-- 44 outdoor zones and four outdoor capitals. Includes Zephras Isle, Mount Hyjal, Riverglades and Shen'dralas. Stormwind, Orgrimmar, Darnassus and Thunder Bluff show outdoor terrain.
-- World, continent, Ironforge, Undercity, dungeon and battleground maps keep their original art. Caves and buildings on outdoor maps show the surface. Areas without minimap imagery beyond the coast use a water-colored background.
+- 44 outdoor zones, including Zephras Isle, Mount Hyjal, Riverglades and Shen'dralas. Beyond the coast in the Eastern Kingdoms and Kalimdor, missing cells use the same deep-water texture as the open sea.
+- The six capital maps use the game's building textures. Stormwind, Orgrimmar, Darnassus and Thunder Bluff show buildings over the terrain. Ironforge and Undercity show interior layouts. Open Stormwind's city map to see the Royal Library, War Room and passages around the Keep's grassy courtyard.
+- Each city has one fixed view. Overlapping floors cannot all be shown at once. Outdoor zone maps still show the surface. The world, continents, dungeons and battlegrounds keep their original art.
 - City maps open in color. An outdoor zone with no discoveries opens in grayscale. Color returns through the game's own exploration shapes. When all known pieces are discovered, the whole zone is shown in color. Edge coverage depends on the client’s exploration textures. The status command counts map pieces, which may differ from achievement criteria.
-- Offline Lua 5.1 checks cover tile positions, masks, character changes, menu actions, zone switching and zoom. This first build still needs an in-game check for graphics, pin layering and interaction with other addons.
+- Offline Lua 5.1 checks cover tile positions, masks, zone changes, room draw order and label placement. Check the graphics, quest pins and other addons in the game.
 
 ## Credits
 
-The Lua addon uses terrain already installed with WoW. No map images are included. Map bounds, exploration geometry and area identifiers are based on Blizzard client tables for Forever 1.60.1.70245. The numeric terrain lookup uses the [OpenMap v0.8.19.2](https://github.com/openmap-world/openmap/releases/tag/v0.8.19.2) minimap index for Eastern Kingdoms and Kalimdor, with Zephras Isle from the client map data. See LICENSE-OpenMap.txt. The ocean tone follows the water color measured by [High Fidelity World Map](https://github.com/Sectimus/HighFidelityWorldMap). World of Warcraft and its artwork belong to Blizzard Entertainment.
+The Lua addon uses terrain already installed with WoW. No map images are included. Map bounds, exploration geometry and area identifiers are based on Blizzard client tables for Forever 1.60.1.70245. The numeric terrain lookup uses the [OpenMap v0.8.19.2](https://github.com/openmap-world/openmap/releases/tag/v0.8.19.2) minimap index for Eastern Kingdoms and Kalimdor, with Zephras Isle from the client map data. See LICENSE-OpenMap.txt. City placement data and tile exclusions are adapted from [TerrainWorldMap](https://github.com/Dramacydal/TerrainWorldMap) v3.0.1 by Dramacydal. See LICENSE-TerrainWorldMap.txt. World of Warcraft and its artwork belong to Blizzard Entertainment.

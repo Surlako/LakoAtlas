@@ -1,0 +1,138 @@
+-- Lua 5.1 regression checks. Capture the draw calls without loading WoW artwork.
+local ns, modules = ...
+local textures, fonts = {}, {}
+local widget = {}
+widget.__index = widget
+local function noop() end
+for _, name in ipairs({"ClearAllPoints","SetShadowColor","SetShadowOffset","SetTextColor"}) do
+    widget[name] = noop
+end
+function CreateFrame(_, _, parent) return setmetatable({parent=parent}, widget) end
+function widget:CreateTexture(_, layer, _, order)
+    local obj = CreateFrame(nil, nil, self)
+    obj:SetDrawLayer(layer, order)
+    textures[#textures+1] = obj
+    return obj
+end
+function widget:CreateMaskTexture() return self:CreateTexture(nil, "MASK") end
+function widget:AddMaskTexture(mask) assert(not self.mask) self.mask=mask end
+function widget:RemoveMaskTexture(mask) assert(self.mask==mask) self.mask=nil end
+function widget:SetDrawLayer(layer, order) self.layer,self.order=layer,order or 0 end
+function widget:SetTexture(file) self.file=file end
+function widget:SetTexCoord(...) self.uv={...} end
+function widget:SetRotation(angle, pivot)
+    assert(pivot.x==0.5 and pivot.y==0.5)
+    self.angle=angle
+end
+function widget:SetSize(w,h) assert(w>0 and h>0) self.w,self.h=w,h end
+function widget:GetSize() return self.w,self.h end
+function widget:SetPoint(point,_,_,x,y) self.point,self.x,self.y=point,x,y end
+function widget:SetAllPoints(target) self.fill=target end
+function widget:SetDesaturated(state) self.gray=state end
+function widget:SetFrameLevel(level) self.level=level end
+function widget:GetFrameLevel() return self.level or 2003 end
+function widget:SetClipsChildren(on) self.clip=on end
+function widget:EnableMouse(on) assert(not on) end
+function widget:Show() self.shown=true end
+function widget:Hide() self.shown=false end
+function widget:SetScale(scale) self.scale=scale end
+function widget:GetEffectiveScale() return self.scale or 1 end
+function widget:CreateFontString()
+    local t=CreateFrame(nil,nil,self)
+    fonts[#fonts+1]=t
+    return t
+end
+function widget:SetFont(_,size) self.size=size end
+function widget:SetText(name) self.text=name end
+function widget:GetStringWidth() return #self.text*self.size/2 end
+
+local art, layer = CreateFrame(), {layerWidth=1002,layerHeight=668}
+local function render(id, records, fog)
+    return ns.DrawTerrain(art,id,668,446,records,layer,fog~=false)
+end
+local function find(backing)
+    for _, t in ipairs(textures) do
+        if t.shown and t.fill==art and t.file==backing then return t end
+    end
+end
+function GetBuildInfo() return "1.60.1", "71542" end
+modules["Layers.lua"]("LakoAtlas", ns)
+local sea=ns.terrainIDs[0][34*64+60]
+local stv=render(1434)
+assert(stv.gray and stv.known==0 and find(sea).gray)
+local function hasTile(x,y)
+    for _, t in ipairs(ns.GetTiles(1434)) do
+        if x>=t.x*668 and x<(t.x+t.w)*668 and y>=t.y*446 and y<(t.y+t.h)*446 then return true end
+    end
+    return false
+end
+-- Both sides of the three missing offshore steps in a 668 by 446 map.
+for _,corner in ipairs({{512,228},{456,284},{400,340}}) do
+    local x,y=corner[1],corner[2]
+    assert(hasTile(x-4,y+4) and hasTile(x+4,y-4) and not hasTile(x+4,y+4))
+end
+local piece={textureWidth=256,textureHeight=256,offsetX=152,offsetY=90,fileDataIDs={123}}
+local partial=render(1434,{piece})
+assert(partial.gray and partial.masks==1 and partial.known==1 and partial.colored>0)
+ns.RefreshMasks()
+piece.isShownByMouseOver=true
+assert(render(1434,{piece}).known==0)
+assert(not render(1434,nil,false).gray and not find(sea).gray)
+assert(render(2521).buildings==0 and not find(sea))
+
+local expected={[1453]=321,[1454]=186,[1455]=108,[1456]=20,[1457]=54,[1458]=217}
+for id=1453,1458 do
+    local city=render(id)
+    assert(not city.gray and city.masks==0 and city.buildings==expected[id])
+    assert(city.tiles==city.buildings+#ns.GetTiles(id))
+    assert((find(sea)==nil)==(ns.zones[id].interior==true))
+    local levels, count={},0
+    for _,t in ipairs(textures) do
+        assert(not t.mask)
+        if t.shown and t.parent~=art then
+            assert(t.parent.clip and t.parent.level==art:GetFrameLevel())
+            assert(t.point=="CENTER" and t.order>=-8 and t.order<=7)
+            assert(t.angle and table.concat(t.uv)=="01110010")
+            levels[t.file]=t.order+8+(t.layer=="OVERLAY" and 16 or 0)
+            count=count+1
+        end
+    end
+    assert(count==expected[id])
+    if id==1453 then
+        for _,id in ipairs({8115384,8115386,8115388,8115390}) do
+            assert(levels[id]>levels[8115382], "Stormwind Keep roof hides a hallway")
+        end
+    end
+end
+local pooled=#textures
+render(1453)
+assert(#textures==pooled and render(1434).buildings==0)
+ns.ClearTerrain()
+for _, t in ipairs(textures) do assert(not t.shown and not t.file and not t.mask) end
+
+-- Older installations do not have the 16 later Orgrimmar pieces.
+function GetBuildInfo() return "1.60.1", "70245" end
+modules["Layers.lua"]("LakoAtlas",ns)
+assert(render(1454).buildings==170)
+ns.ClearTerrain()
+
+-- A centered label moves under the stationary title on pan, then reappears.
+UIParent=CreateFrame()
+C_Map={GetAreaInfo=function() return "Lake Nazferiti" end}
+ns.db={labels=true}
+ns.areas[0]={{"test",1,0.5,0.5}}
+modules["Names.lua"]("LakoAtlas",ns)
+local scroll=CreateFrame()
+local function labels(width,center)
+    scroll:SetSize(width,446)
+    scroll.currentScrollY=center
+    ns.DrawNames(art,0,width,446,2,{gray=false},scroll)
+end
+labels(668,0.5)
+assert(fonts[1].shown and fonts[1].size==11)
+labels(668,0.715)
+assert(not fonts[1].shown)
+labels(1024,0.5)
+assert(fonts[1].shown and fonts[1].size==12)
+ns.HideNames()
+ns.areas[0]=nil

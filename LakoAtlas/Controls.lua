@@ -85,12 +85,13 @@ function ns.ToggleMenu()
 end
 
 local function anchor(scroll)
+    -- Leave room for two coordinate lines along the bottom of the map.
     bar:ClearAllPoints()
     if ns.db.right then
-        bar:SetPoint("BOTTOMRIGHT",scroll,"BOTTOMRIGHT",-10,12)
+        bar:SetPoint("BOTTOMRIGHT",scroll,"BOTTOMRIGHT",-10,35)
         menu:SetPoint("BOTTOMRIGHT",bar,"TOPRIGHT",0,4)
     else
-        bar:SetPoint("BOTTOMLEFT",scroll,"BOTTOMLEFT",10,12)
+        bar:SetPoint("BOTTOMLEFT",scroll,"BOTTOMLEFT",10,35)
         menu:SetPoint("BOTTOMLEFT",bar,"TOPLEFT",0,4)
     end
 end

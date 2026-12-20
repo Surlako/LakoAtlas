@@ -19,7 +19,7 @@ end
 -- Only the current map is cached, independent of the window size and zoom.
 function ns.GetTiles(mapID)
     local zone = ns.zones[mapID]
-    if not zone then return EMPTY end
+    if not zone or zone.interior then return EMPTY end
     if mapID == lastMap then return lastTiles end
 
     local source = ns.terrainIDs[zone.world]

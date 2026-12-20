@@ -5,13 +5,16 @@ local _, ns = ...
 local floor, ceil, min, max = math.floor, math.ceil, math.min, math.max
 local base, color, masks = {}, {}, {}
 local usedBase, usedColor, usedMasks = 0, 0, 0
-local owner
+local owner, ocean, city
+local buildings, usedBuildings = {}, 0
+local pivot = {x=0.5, y=0.5}
+local build = tonumber((select(2, GetBuildInfo())))
 
-local function region(pool, index, mask, layer)
+local function region(pool, index, mask, layer, parent)
     local obj = pool[index]
     if not obj then
         if mask then obj = owner:CreateMaskTexture()
-        else obj = owner:CreateTexture(nil, layer) end
+        else obj = (parent or owner):CreateTexture(nil, layer) end
         if obj.SetSnapToPixelGrid then obj:SetSnapToPixelGrid(false) end
         if obj.SetTexelSnappingBias then obj:SetTexelSnappingBias(0) end
         pool[index] = obj
@@ -53,7 +56,53 @@ function ns.ClearTerrain()
     end
     for i = 1, usedMasks do blank(masks[i]) end
     for i = 1, usedBase do blank(base[i]) end
+    for i = 1, usedBuildings do blank(buildings[i]) end
+    if city then city:Hide() end
+    if ocean then blank(ocean) end
+    usedBuildings = 0
     usedBase, usedColor, usedMasks = 0, 0, 0
+end
+
+-- A uniform deep-water cell from the client's Eastern Kingdoms grid. Using
+-- a real terrain texture here keeps the same color conversion and fog as the
+-- neighboring sea on both continents, including the missing cells off STV.
+local function drawOcean(zone, gray)
+    if zone.interior or (zone.world ~= 0 and zone.world ~= 1) then return end
+    if not ocean then
+        ocean = owner:CreateTexture(nil, "BACKGROUND", nil, -7)
+        ocean:SetAllPoints(owner)
+    end
+    ocean:SetTexture(204585, "CLAMP", "CLAMP", "TRILINEAR")
+    ocean:SetDesaturated(gray)
+    ocean:Show()
+end
+
+-- All city art shares one clipped frame below Blizzard's quest drawings.
+-- Draw sublevels retain the order of overlapping rooms without moving pins.
+local function drawCity(tiles, width, height)
+    if not city then
+        city = CreateFrame("Frame", nil, owner)
+        city:SetAllPoints(owner)
+        city:EnableMouse(false)
+        city:SetClipsChildren(true)
+    end
+    city:SetFrameLevel(owner:GetFrameLevel())
+    for _, tile in ipairs(tiles) do
+        -- Earlier Forever clients lack these additional Orgrimmar textures.
+        if not (build and build <= 70245 and tile.id >= 8529377 and tile.id <= 8529407) then
+            usedBuildings = usedBuildings + 1
+            local t = region(buildings, usedBuildings, false, "ARTWORK", city)
+            t:SetDrawLayer(tile.level < 16 and "ARTWORK" or "OVERLAY", tile.level % 16 - 8)
+            t:ClearAllPoints()
+            t:SetPoint("CENTER", city, "TOPLEFT", (tile.x+tile.w/2)*width, -(tile.y+tile.h/2)*height)
+            t:SetSize(tile.w*width, tile.h*height)
+            t:SetTexture(tile.id, "CLAMP", "CLAMP", "TRILINEAR")
+            t:SetTexCoord(0,1,1,1,0,0,1,0)
+            t:SetRotation(tile.rotation, pivot)
+            t:Show()
+        end
+    end
+    city:Show()
 end
 
 local function roundedSize(n)
@@ -142,6 +191,7 @@ function ns.DrawTerrain(parent, mapID, width, height, explored, layer, desaturat
     ns.ClearTerrain()
     if owner ~= parent then
         base, color, masks, owner = {}, {}, {}, parent
+        buildings, ocean, city = {}, nil, nil
     end
     local tiles = ns.GetTiles(mapID)
     local entries = ns.areas[mapID] or {}
@@ -149,6 +199,7 @@ function ns.DrawTerrain(parent, mapID, width, height, explored, layer, desaturat
     -- Capitals have no exploration overlays. Once all known pieces are
     -- discovered, small seams between their alpha masks should disappear.
     local gray = desaturate and known < #entries or false
+    drawOcean(ns.zones[mapID], gray)
     for i, tile in ipairs(tiles) do
         local t = region(base, i, false, "BACKGROUND")
         usedBase = i
@@ -161,6 +212,8 @@ function ns.DrawTerrain(parent, mapID, width, height, explored, layer, desaturat
     if gray and parent.CreateMaskTexture then
         for _, piece in ipairs(pieces) do paint(layer, tiles, width, height, piece) end
     end
-    return {tiles=usedBase, masks=usedMasks, colored=usedColor, gray=gray,
+    local structures = ns.cityTiles[mapID]
+    if structures then drawCity(structures, width, height) end
+    return {tiles=usedBase+usedBuildings, buildings=usedBuildings, masks=usedMasks, colored=usedColor, gray=gray,
             known=known, total=#entries, seen=seen}
 end
