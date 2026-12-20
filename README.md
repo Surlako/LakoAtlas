@@ -2,7 +2,13 @@
 
 Detailed terrain on individual zone maps in **World of Warcraft Forever**. Open the map with **M** to see terrain at every zoom level. Unexplored areas appear in grayscale and regain color as your character discovers them.
 
-## Zone colors and map controls in 0.3.4
+## Softer zone borders in 0.3.5
+
+The transition to gray follows the Forever terrain grid. It fades gradually across a border, including the long, straight crossings around Badlands, Searing Gorge and Burning Steppes. Each map uses one continuous border at every zoom. The game still determines which areas you have explored.
+
+Restart WoW after updating so the client can load the new border files.
+
+## Map controls
 
 When you open an outdoor zone, neighboring terrain stays gray. Turn off **Unexplored in grayscale** to see the selected zone in color while keeping its neighbors gray. Capital maps keep their colors.
 
@@ -25,7 +31,6 @@ The two underground capitals draw detailed interiors directly over Blizzard’s 
 - A round teal badge shows a person for one friend or guildmate and a number for groups. Hover to see who's in that zone. The game supplies zone names without an extra addon.
 - Class-colored dots with a light outline show shared positions from LakoAtlas or OpenMap. Party and raid members keep Blizzard's markers.
 - Right-click **Terrain** to toggle friends and guild members separately. **Share my position** is off by default. You can see shared positions without sharing your own.
-- Restart WoW after updating to load the new files.
 
 ## Install with WowUp
 
@@ -47,4 +52,6 @@ Read the [full guide](LakoAtlas/README.md) for all commands, coverage and testin
 
 A push to `main` that changes the addon's files runs the release workflow. Increase `## Version` in [LakoAtlas.toc](LakoAtlas/LakoAtlas.toc) to a new three-part version when an update is ready. The workflow checks the Lua files, builds a single-folder Forever archive and publishes a stable GitHub release. Existing versions are left intact.
 
-The terrain and exploration indexes, underground capitals and social features use work from OpenMap, credited in [LICENSE-OpenMap.txt](LakoAtlas/LICENSE-OpenMap.txt). City placements use data from TerrainWorldMap, credited in [LICENSE-TerrainWorldMap.txt](LakoAtlas/LICENSE-TerrainWorldMap.txt). No game images are bundled.
+To build locally, install `lupa==2.9` and run `python scripts/package.py`. Use the resulting ZIP under `dist/`. The build generates the border masks from `scripts/zone_rows.json`. A copy of the source folder alone lacks these files.
+
+The terrain index, underground capitals and social features use work from OpenMap, credited in [LICENSE-OpenMap.txt](LakoAtlas/LICENSE-OpenMap.txt). City placements and zone borders use data from TerrainWorldMap, credited in [LICENSE-TerrainWorldMap.txt](LakoAtlas/LICENSE-TerrainWorldMap.txt). No game images are bundled.

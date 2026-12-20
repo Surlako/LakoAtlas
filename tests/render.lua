@@ -15,8 +15,15 @@ function widget:CreateTexture(_, layer, _, order)
     return obj
 end
 function widget:CreateMaskTexture() return self:CreateTexture(nil, "MASK") end
-function widget:AddMaskTexture(mask) assert(not self.mask) self.mask=mask end
-function widget:RemoveMaskTexture(mask) assert(self.mask==mask) self.mask=nil end
+function widget:AddMaskTexture(mask)
+    assert(mask.file and mask.shown)
+    if not self.mask then self.mask=mask
+    else assert(not self.edge and mask~=self.mask) self.edge=mask end
+end
+function widget:RemoveMaskTexture(mask)
+    if self.edge then assert(self.edge==mask) self.edge=nil
+    else assert(self.mask==mask) self.mask=nil end
+end
 function widget:SetDrawLayer(layer, order) self.layer,self.order=layer,order or 0 end
 local reject
 function widget:SetTexture(file,wrapX,wrapY)
@@ -80,45 +87,88 @@ for _,corner in ipairs({{512,228},{456,284},{400,340}}) do
 end
 local piece={textureWidth=256,textureHeight=256,offsetX=152,offsetY=90,fileDataIDs={123}}
 local partial=render(1434,{piece})
-assert(partial.gray and partial.masks==1 and partial.known==1 and partial.colored>0)
+assert(partial.gray and partial.masks==3 and partial.known==1 and partial.colored>0)
+local path="Interface\\AddOns\\LakoAtlas\\Boundaries\\"
+local function checkLayers(id,partial,width,height)
+    local border, count, restored=nil,0,0
+    for _,t in ipairs(textures) do
+        if t.shown and t.layer=="ARTWORK" and t.order==0 then
+            assert(partial and not t.gray and type(t.mask.file)=="number")
+            assert(t.edge.file==path.."Reveal.tga")
+            restored=restored+1
+        elseif t.shown and t.mask then
+            assert(t.gray and not t.edge and (t.order==1 or t.order==-6))
+            border=border or t.mask
+            assert(t.mask==border and border.file==path..id..".tga")
+            assert(border.x==0 and border.y==0 and border.w==width and border.h==height)
+            if t.order==1 then count=count+1 end
+        else
+            assert(not t.mask and not t.edge)
+        end
+    end
+    assert(count==#ns.GetTiles(id) and (restored>0)==partial)
+end
 ns.RefreshMasks()
+checkLayers(1434,true,668,446)
 piece.isShownByMouseOver=true
 local hovered=render(1434,{piece})
-assert(hovered.known==0 and hovered.colored==0)
+assert(hovered.known==0 and hovered.colored==0 and hovered.masks==0)
 local other={textureWidth=512,textureHeight=256,offsetX=244,offsetY=0,fileDataIDs={8074091,8074092}}
 assert(render(1411,{other}).known==1 and render(1434,{other}).colored==0)
+-- A single soft edge spans both files of the same discovery.
+ns.DrawTerrain(art,1411,1002,668,{other},layer,true)
+checkLayers(1411,true,1002,668)
+for _,t in ipairs(textures) do
+    if t.edge then assert(t.edge.x==244 and t.edge.w==512 and t.edge.h==256) end
+end
 
--- Compare a fully explored zone to the same zone on a fresh character
--- with fog disabled. Only the current zone's masks may restore color.
+-- Full discovery and disabling fog should both skip all paper-map pieces.
 local zones, areas, files=0,0,0
 for id, entries in pairs(ns.areas) do
-    local records, allowed={},{}
+    local records={}
     zones=zones+1
     for _,a in ipairs(entries) do
         local w,h,x,y=a[1]:match("^(%d+):(%d+):(%d+):(%d+)$")
-        records[#records+1]={textureWidth=tonumber(w),textureHeight=tonumber(h),
-            offsetX=tonumber(x),offsetY=tonumber(y),fileDataIDs=a[5]}
-        areas=areas+1
-        assert(#a[5]==math.ceil(w/256)*math.ceil(h/256))
-        for _,file in ipairs(a[5]) do
-            assert(file>0)
-            allowed[file]=true
+        local ids={}
+        for i=1,math.ceil(w/256)*math.ceil(h/256) do
             files=files+1
+            ids[i]=files
         end
+        records[#records+1]={textureWidth=tonumber(w),textureHeight=tonumber(h),
+            offsetX=tonumber(x),offsetY=tonumber(y),fileDataIDs=ids}
+        areas=areas+1
     end
     local full=render(id,records)
-    assert(full.outside and not full.gray and full.known==#entries and full.colored>0)
+    assert(full.outside and not full.gray and full.known==#entries and full.masks==1)
+    checkLayers(id,false,668,446)
     local fresh=render(id,nil,false)
     assert(fresh.outside and not fresh.gray and fresh.known==0 and not next(fresh.seen))
-    assert(fresh.masks==full.masks and fresh.colored==full.colored)
-    for _,t in ipairs(textures) do
-        if t.shown and t.layer=="BACKGROUND" and t.file then assert(t.gray) end
-        if t.shown and t.layer=="ARTWORK" then assert(t.mask and allowed[t.mask.file]) end
+    assert(fresh.masks==1 and fresh.colored==full.colored)
+    checkLayers(id,false,668,446)
+    if #records>1 then
+        table.remove(records)
+        local part=render(id,records)
+        assert(part.gray and part.known==#records)
+        ns.RefreshMasks()
+        checkLayers(id,true,668,446)
     end
 end
 assert(zones==44 and areas==569 and files==964)
-assert(render(1434,nil,false).colored>0 and find(sea).gray)
+-- If a file is missing, leave the terrain visible and allow the next map to load.
+reject=path.."1434.tga"
+local missing=render(1434,nil,false)
+assert(not missing.outside and missing.masks==0 and not find(sea).gray)
+reject=nil
+assert(render(1434,nil,false).outside)
 assert(render(2521).buildings==0 and not find(sea))
+
+-- A replaced canvas must own every newly visible overlay and mask.
+local replacement=CreateFrame()
+ns.DrawTerrain(replacement,1427,668,446,nil,layer,false)
+for _,t in ipairs(textures) do
+    if t.shown then assert(t.parent==replacement) end
+end
+render(1434,nil,false)
 
 local expected={[1453]=321,[1454]=186,[1455]=108,[1456]=20,[1457]=54,[1458]=217}
 for id=1453,1458 do

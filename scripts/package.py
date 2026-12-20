@@ -4,9 +4,11 @@ import json
 import math
 from pathlib import Path
 import re
+import runpy
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 from lupa.lua51 import LuaRuntime
+from borders import masks
 
 root = Path(__file__).resolve().parents[1]
 folder = root / "LakoAtlas"
@@ -65,18 +67,23 @@ asset = dist / f"LakoAtlas-v{version}-forever.zip"
 files = [toc, folder / "LICENSE-OpenMap.txt", folder / "LICENSE-TerrainWorldMap.txt",
          folder / "README.md"]
 files += [folder / entry for entry in entries]
+contents = {p.relative_to(root).as_posix():p.read_bytes() for p in files}
+for name, raw in masks(ns):
+    contents["LakoAtlas/Boundaries/" + name] = raw
 with ZipFile(asset, "w") as archive:
-    for path in sorted(files):
-        name = path.relative_to(root).as_posix()
+    for name in sorted(contents):
         info = ZipInfo(name, (2026, 1, 1, 0, 0, 0))
         info.external_attr = 0o100644 << 16
-        archive.writestr(info, path.read_bytes(), compress_type=ZIP_DEFLATED, compresslevel=9)
+        archive.writestr(info, contents[name], compress_type=ZIP_DEFLATED, compresslevel=9)
 with ZipFile(asset) as archive:
     assert archive.testzip() is None
     assert "LakoAtlas/LakoAtlas.toc" in archive.namelist()
     assert len(archive.namelist()) == len(set(n.casefold() for n in archive.namelist()))
     for name in archive.namelist():
-        assert name.startswith("LakoAtlas/") and archive.read(name) == (root / name).read_bytes()
+        assert name.startswith("LakoAtlas/") and archive.read(name) == contents[name]
+    check = runpy.run_path(str(root / "tests" / "borders.py"))["check_borders"]
+    check({Path(name).name:archive.read(name) for name in archive.namelist()
+           if name.startswith("LakoAtlas/Boundaries/")})
 
 metadata = {"releases": [{"filename": asset.name, "nolib": False,
              "metadata": [{"flavor": "forever", "interface": int(interface)}]}]}
