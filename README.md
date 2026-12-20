@@ -2,7 +2,11 @@
 
 Detailed terrain on individual zone maps in **World of Warcraft Forever**. Open the map with **M** to see terrain at every zoom level. Unexplored areas appear in grayscale and regain color as your character discovers them.
 
-## Ironforge and Undercity fix in 0.3.1
+## Follow player in 0.3.2
+
+With **Follow player** enabled, the map stays still while you hover over a Questie icon, a Blizzard quest marker or a blue quest area. Following resumes five seconds after you move away. A hover never cuts short the 20-second pause after dragging the map.
+
+## Ironforge and Undercity
 
 The two underground capitals draw detailed interiors directly over Blizzard’s city map. There is no black backdrop covering the streets if the game is still loading tiles or cannot display them. Use `/latlas status` with the city open to see how many tile requests were accepted.
 

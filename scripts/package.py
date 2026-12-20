@@ -55,7 +55,7 @@ for map_id, zone in ns.zones.items():
         assert 0 <= tile.y < tile.y + tile.h <= 1.000001
         assert 0 <= tile.u0 < tile.u1 <= 1 and 0 <= tile.v0 < tile.v1 <= 1
 assert all(len(ns.GetTiles(m)) == 0 for m in (947, 1414, 1415))
-for filename in ("render.lua", "social.lua"):
+for filename in ("render.lua", "social.lua", "follow.lua"):
     test = root / "tests" / filename
     lua.compile(test.read_text(encoding="utf-8"), name=test.name)(ns, modules)
 

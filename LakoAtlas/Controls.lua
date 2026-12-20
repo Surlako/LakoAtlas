@@ -151,7 +151,11 @@ function ns.CreateControls(map)
         label(item,caption[key],"GameFontHighlightSmall","LEFT",7,0)
         switches[key]=label(item,"","GameFontHighlightSmall","RIGHT",-7,0)
         item:SetScript("OnClick",function() ns.Toggle(key) end)
-        if key=="share" then
+        if key=="follow" then
+            tooltip(item,caption[key],tr(
+                "Follow pauses over quest icons and blue quest areas. It resumes 5 seconds after you move away or 20 seconds after dragging the map.",
+                "Über Questsymbolen und blauen Questgebieten pausiert die Karte. Sie folgt dir 5 Sekunden nach Verlassen des Symbols oder Gebiets und 20 Sekunden nach dem Verschieben der Karte wieder."))
+        elseif key=="share" then
             tooltip(item,caption[key],tr(
                 "Send your exact position to your guild and compatible friends on all characters, even with the map closed. Off by default. Paused in instances.",
                 "Teilt die genaue Position aller deiner Charaktere mit Gilde und kompatiblen Freunden, auch bei geschlossener Karte. Standardmäßig aus. In Instanzen pausiert."))

@@ -1,4 +1,4 @@
-# LakoAtlas 0.3.1
+# LakoAtlas 0.3.2
 
 A standalone terrain layer for the WoW Forever 1.60.1 world map. Open **M** and select a zone. You get detailed terrain at all zoom levels. Unexplored areas are grayscale, and places your current character has discovered appear in color.
 
@@ -17,7 +17,7 @@ This addon has its own settings. You can leave your other addons and their saved
 - **Unexplored in grayscale** is on by default. Turn it off for full color. The addon reads the game's discovery data each time you open the map and never changes exploration progress.
 - **Area names** uses the client's language. Labels that would overlap are skipped until there is room.
 - **Extra zoom** adds steps up to 5× when the native zoom settings are in use. If another addon manages your zoom or you encounter a blocked action, switch off extra zoom and reload.
-- **Follow player** is optional and off by default. It centers on you when zoomed into your own zone. Panning pauses it for 20 seconds. It never forces a change of zone. Centering pauses in combat.
+- **Follow player** is optional and off by default. It centers on you when zoomed into your own zone. Hover over a Questie icon, a Blizzard quest marker or a blue quest area to pause following. It resumes five seconds after you move away. Dragging pauses it for 20 seconds. If both pauses apply, the longer one wins. Zooming alone adds no delay. Centering pauses in combat and never changes your zone.
 - If the gamepad UI is active at login, use the commands below. The addon leaves controller zoom and tracking to the game.
 
 ## Friends and guild

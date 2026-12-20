@@ -7,6 +7,8 @@ local map, art, canvas, lastID, width, height, metrics, nameScale, lastProblem
 local namePanX, namePanY
 local late, dirty, elapsed, failed = 0, true, 0, false
 local lastX, lastY, lastZoom, pauseUntil, dragging = nil,nil,nil,0,false
+local followX, followY
+local HOVER_PAUSE, DRAG_PAUSE = 5, 20
 
 local function tell(s)
     print("|cfff0bf72Lako|rAtlas  " .. s)
@@ -27,6 +29,60 @@ end
 
 local function playerReset()
     lastX,lastY,lastZoom,pauseUntil,dragging = nil,nil,nil,0,false
+    followX,followY = nil,nil
+end
+
+local function normalized(n)
+    return plain(n) and type(n)=="number" and n>=0 and n<=1
+end
+
+-- A pointer can be over a child of a pin, or over a Questie path whose
+-- tooltip belongs to the icon. Pooled Questie buttons also serve the minimap.
+local function questIcon(frame, tooltipOwner)
+    for i=1,4 do
+        if not plain(frame) or not frame or frame==map.ScrollContainer
+           or (frame.IsForbidden and frame:IsForbidden()) then return false end
+        local template = frame.pinTemplate
+        if plain(template) then
+            if template=="QuestBlobPinTemplate" then return tooltipOwner and i==1 end
+            if template=="QuestPinTemplate" or template=="QuestOfferPinTemplate"
+               or template=="QuestHubPinTemplate" then return true end
+        end
+        local name = frame.GetName and frame:GetName()
+        if plain(name) and type(name)=="string" and name:match("^QuestieFrame%d+$") then
+            if frame.miniMapIcon or not frame.data then return false end
+            if frame.texture and frame.texture.GetVertexColor then
+                local _,_,_,alpha = frame.texture:GetVertexColor()
+                if plain(alpha) and alpha==0 then return false end
+            end
+            return true
+        end
+        frame = frame.GetParent and frame:GetParent()
+    end
+    return false
+end
+
+local function overQuest(sc)
+    if not sc:IsMouseOver() then return false end
+    if GameTooltip and GameTooltip:IsShown() and questIcon(GameTooltip:GetOwner(),true) then return true end
+    if GetMouseFoci then
+        for _,frame in ipairs(GetMouseFoci()) do
+            if questIcon(frame,false) then return true end
+        end
+    elseif GetMouseFocus and questIcon(GetMouseFocus(),false) then
+        return true
+    end
+    -- One permanent QuestBlob pin spans the whole map. Only a hit on its
+    -- actual shape counts, even when another tooltip owns the cursor.
+    if not map.EnumeratePinsByTemplate or not map.GetNormalizedCursorPosition then return false end
+    local x,y = map:GetNormalizedCursorPosition()
+    if not normalized(x) or not normalized(y) then return false end
+    for pin in map:EnumeratePinsByTemplate("QuestBlobPinTemplate") do
+        if pin:IsVisible() and pin.UpdateMouseOverTooltip and positive(pin:UpdateMouseOverTooltip(x,y)) then
+            return true
+        end
+    end
+    return false
 end
 
 local function centerPlayer(id)
@@ -36,25 +92,42 @@ local function centerPlayer(id)
     local now = GetTime()
     if sc.IsPanning and sc:IsPanning() then
         dragging = true
+        followX,followY = nil,nil
         return
     elseif dragging then
-        pauseUntil,dragging,lastX = now+20,false,nil
+        pauseUntil,dragging,lastX = now+DRAG_PAUSE,false,nil
     end
-    if now < pauseUntil or not positive(sc.currentScale) or not positive(sc.baseScale)
+    if not positive(sc.currentScale) or not positive(sc.baseScale)
        or sc.currentScale <= sc.baseScale*1.001 or not plain(sc.targetScale)
        or sc.currentScale ~= sc.targetScale then return end
+    -- Restricted frames and third-party tooltip errors must never disable
+    -- the terrain. A hover extends the pause without shortening a drag.
+    local ok,hovered = pcall(overQuest,sc)
+    if ok and hovered then
+        pauseUntil = math.max(pauseUntil,now+HOVER_PAUSE)
+        -- Stop only our own pending smooth pan, leaving manual targets alone.
+        if followX and lastZoom==sc.currentScale and plain(sc.targetScrollX) and plain(sc.targetScrollY)
+           and sc.targetScrollX==followX and sc.targetScrollY==followY
+           and normalized(sc.currentScrollX) and normalized(sc.currentScrollY)
+           and (sc.currentScrollX~=followX or sc.currentScrollY~=followY) then
+            sc:SetPanTarget(sc.currentScrollX,sc.currentScrollY)
+        end
+        followX,followY,lastX = nil,nil,nil
+        return
+    end
+    if now < pauseUntil then return end
     if not (positive(sc.scrollXExtentsMax) and positive(sc.scrollYExtentsMax)
             and plain(sc.scrollXExtentsMin) and plain(sc.scrollYExtentsMin)
             and sc.scrollXExtentsMin and sc.scrollYExtentsMin) then return end
     local pos = C_Map.GetPlayerMapPosition(id,"player")
     if not plain(pos) or not pos then return end
     local x,y = pos:GetXY()
-    if not plain(x) or not plain(y) or type(x)~="number" or type(y)~="number"
-       or x<0 or y<0 or x>1 or y>1 or (x==0 and y==0) then return end
+    if not normalized(x) or not normalized(y) or (x==0 and y==0) then return end
     if x==lastX and y==lastY and lastZoom==sc.currentScale then return end
     lastX,lastY,lastZoom=x,y,sc.currentScale
-    sc:SetPanTarget(math.max(sc.scrollXExtentsMin,math.min(sc.scrollXExtentsMax,x)),
-                    math.max(sc.scrollYExtentsMin,math.min(sc.scrollYExtentsMax,y)))
+    followX = math.max(sc.scrollXExtentsMin,math.min(sc.scrollXExtentsMax,x))
+    followY = math.max(sc.scrollYExtentsMin,math.min(sc.scrollYExtentsMax,y))
+    sc:SetPanTarget(followX,followY)
 end
 
 -- Keep all of Blizzard's layers and pins intact. Forever has several free
