@@ -9,9 +9,12 @@ local caption = {
     labels   = tr("Area names", "Gebietsnamen"),
     zoom     = tr("Extra zoom", "Zusätzlicher Zoom"),
     follow   = tr("Follow player", "Spieler folgen"),
+    friends  = tr("Friends on map", "Freunde anzeigen"),
+    guild    = tr("Guild on map", "Gilde anzeigen"),
+    share    = tr("Share my position", "Position teilen"),
 }
 ns.caption = caption
-local keys = {"enabled", "fog", "labels", "zoom", "follow"}
+local keys = {"enabled", "fog", "labels", "zoom", "follow", "friends", "guild", "share"}
 local bar, menu, view, signal
 local switches = {}
 
@@ -131,7 +134,7 @@ function ns.CreateControls(map)
                               "Klick wechselt die Ansicht. Rechtsklick öffnet das Menü."))
     tooltip(more,"LakoAtlas",tr("Map options","Kartenoptionen"))
     menu = CreateFrame("Frame",nil,bar)
-    menu:SetSize(224,190)
+    menu:SetSize(224,65+25*#keys)
     menu:Hide()
     menu:EnableMouse(true)
     menu:SetFrameLevel(bar:GetFrameLevel()+3)
@@ -148,6 +151,15 @@ function ns.CreateControls(map)
         label(item,caption[key],"GameFontHighlightSmall","LEFT",7,0)
         switches[key]=label(item,"","GameFontHighlightSmall","RIGHT",-7,0)
         item:SetScript("OnClick",function() ns.Toggle(key) end)
+        if key=="share" then
+            tooltip(item,caption[key],tr(
+                "Send your exact position to your guild and compatible friends on all characters, even with the map closed. Off by default. Paused in instances.",
+                "Teilt die genaue Position aller deiner Charaktere mit Gilde und kompatiblen Freunden, auch bei geschlossener Karte. Standardmäßig aus. In Instanzen pausiert."))
+        elseif key=="friends" or key=="guild" then
+            tooltip(item,caption[key],tr(
+                "Hover over a count to see who is in the zone. Class-colored dots show shared positions. This option keeps your own position private unless you enable sharing.",
+                "Bewege die Maus über eine Zahl, um die Namen im Gebiet zu sehen. Punkte in Klassenfarben zeigen geteilte Positionen. Deine Position teilst du nur mit der separaten Option."))
+        end
     end
     local swap = button(menu,214,24)
     swap:SetPoint("BOTTOM",0,6)
@@ -156,6 +168,7 @@ function ns.CreateControls(map)
         ns.db.right = not ns.db.right
         menu:ClearAllPoints()
         anchor(scroll)
+        ns.SocialDirty()
     end)
     bar:SetScript("OnHide",function() menu:Hide() end)
     ns.UpdateControls()

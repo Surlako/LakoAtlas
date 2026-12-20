@@ -2,7 +2,7 @@
 local addon, ns = ...
 local events = CreateFrame("Frame")
 local defaults = { enabled=true, fog=true, labels=true, zoom=true, follow=false,
-                   button=true, right=false }
+                   button=true, right=false, friends=true, guild=true, share=false }
 local map, art, canvas, lastID, width, height, metrics, nameScale, lastProblem
 local namePanX, namePanY
 local late, dirty, elapsed, failed = 0, true, 0, false
@@ -214,6 +214,7 @@ local function attach()
     map:HookScript("OnSizeChanged",schedule)
     if map.OnMapChanged then hooksecurefunc(map,"OnMapChanged",changeMap) end
     if map:IsShown() then opened() end
+    ns.AttachSocial(map)
 end
 
 function ns.Toggle(key)
@@ -221,6 +222,11 @@ function ns.Toggle(key)
     ns.db[key] = not ns.db[key]
     if key=="follow" or key=="enabled" then playerReset() end
     ns.UpdateControls()
+    if key=="friends" or key=="guild" or key=="share" then
+        ns.RefreshSocial()
+        return
+    end
+    if key=="button" then ns.SocialDirty() end
     if map and map:IsShown() then
         ns.ShowControls(ns.zones[readID()]~=nil)
         schedule()
@@ -231,6 +237,9 @@ local function command(msg)
     local key = (msg or ""):lower():match("^%s*(%S*)")
     if key=="" then
         if ns.ToggleMenu() then return end
+    elseif key=="social" then
+        tell(ns.SocialStatus())
+        return
     elseif key=="status" then
         if lastProblem then tell(lastProblem) return end
         local zone = ns.zones[lastID]
@@ -259,7 +268,7 @@ local function command(msg)
         tell((ns.caption[key] or key) .. (ns.db[key] and "  |cff65dfbdON|r" or "  OFF"))
         return
     end
-    tell("Open a zone with M. /lakoatlas  on | off | fog | labels | zoom | follow | button | status | refresh")
+    tell("Open a zone with M. /lakoatlas  on | off | fog | labels | zoom | follow | friends | guild | share | social | button | status | refresh")
 end
 
 events:RegisterEvent("ADDON_LOADED")

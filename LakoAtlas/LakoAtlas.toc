@@ -1,9 +1,9 @@
 ## Interface: 16001
 ## Title: |cfff0bf72Lako|rAtlas
-## Notes: Detailed terrain on individual zone maps. Unexplored areas are grayscale. /lakoatlas
-## Notes-deDE: Detaillierte Geländekarten mit unerforschten Gebieten in Graustufen. /lakoatlas
+## Notes: Detailed zones and capitals, exploration shading, friends and guild members on the map. /lakoatlas
+## Notes-deDE: Detaillierte Gebiete und Hauptstädte, Erkundung, Freunde und Gildenmitglieder auf der Karte. /lakoatlas
 ## Author: Surlako
-## Version: 0.2.0
+## Version: 0.3.0
 ## SavedVariables: LakoAtlasDB
 ## Category: Map
 ## X-Category: Map
@@ -17,4 +17,7 @@ Layers.lua
 Zoom.lua
 Names.lua
 Controls.lua
+Roster.lua
+Sharing.lua
+Social.lua
 Atlas.lua

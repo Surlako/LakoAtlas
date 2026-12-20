@@ -2,11 +2,12 @@
 
 Detailed terrain on individual zone maps in **World of Warcraft Forever**. Open the map with **M** to see terrain at every zoom level. Unexplored areas appear in grayscale and regain color as your character discovers them.
 
-## New in 0.2.0
+## Friends and guild in 0.3.0
 
-- Detailed maps now cover all six capitals, including the interiors of Ironforge and Undercity. In Stormwind Keep the halls around the grassy courtyard appear above the roof.
-- Stranglethorn Vale uses the game's deep-water texture beyond the last offshore tiles. Labels leave room for the area title, and the Terrain button sits above the coordinate lines.
-- Restart the client after updating so WoW loads the new city data.
+- Hover over a teal count on a continent or next to **Terrain** in a zone to see who's there. The game supplies zone names for online guildmates and friends without an extra addon.
+- Class-colored dots show people who share their location through LakoAtlas or OpenMap. Party and raid members keep Blizzard's markers.
+- Right-click **Terrain** to toggle friends and guild members separately. **Share my position** is off by default. You can see shared positions without sharing your own.
+- Restart WoW after updating to load the new files.
 
 ## Install with WowUp
 
@@ -28,4 +29,4 @@ Read the [full guide](LakoAtlas/README.md) for all commands, coverage and testin
 
 A push to `main` that changes the addon's files runs the release workflow. Increase `## Version` in [LakoAtlas.toc](LakoAtlas/LakoAtlas.toc) to a new three-part version when an update is ready. The workflow checks the Lua files, builds a single-folder Forever archive and publishes a stable GitHub release. Existing versions are left intact.
 
-The terrain index includes numeric file references from OpenMap, credited in [LICENSE-OpenMap.txt](LakoAtlas/LICENSE-OpenMap.txt). City placements use data from TerrainWorldMap, credited in [LICENSE-TerrainWorldMap.txt](LakoAtlas/LICENSE-TerrainWorldMap.txt). No game images are bundled.
+The terrain index and social features use work from OpenMap, credited in [LICENSE-OpenMap.txt](LakoAtlas/LICENSE-OpenMap.txt). City placements use data from TerrainWorldMap, credited in [LICENSE-TerrainWorldMap.txt](LakoAtlas/LICENSE-TerrainWorldMap.txt). No game images are bundled.

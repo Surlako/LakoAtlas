@@ -1,4 +1,4 @@
-# LakoAtlas 0.2.0
+# LakoAtlas 0.3.0
 
 A standalone terrain layer for the WoW Forever 1.60.1 world map. Open **M** and select a zone. You get detailed terrain at all zoom levels. Unexplored areas are grayscale, and places your current character has discovered appear in color.
 
@@ -20,6 +20,15 @@ This addon has its own settings. You can leave your other addons and their saved
 - **Follow player** is optional and off by default. It centers on you when zoomed into your own zone. Panning pauses it for 20 seconds. It never forces a change of zone. Centering pauses in combat.
 - If the gamepad UI is active at login, use the commands below. The addon leaves controller zoom and tracking to the game.
 
+## Friends and guild
+
+**Friends on map** and **Guild on map** start enabled. The lists include online characters from your guild, your WoW friends and eligible Battle.net friends playing WoW Forever in your realm pool and faction. People who appear on both lists count once. Your own character and current party or raid members keep their native markers.
+
+- **Teal counts** show how many people have a known zone without a shared position. On zone and capital maps the count sits next to Terrain. On continent and world maps it sits over each zone the game can place. Hover to see up to 25 names, levels and relationships.
+- **Class-colored dots** show recent coordinates shared by LakoAtlas or OpenMap users. Hover for the name and coordinates. After 150 seconds without an update the dot expires. The roster can still show the zone.
+- **Share my position** starts off. Enabling it sends your position, class and level to your guild and compatible online friends, including while the map is closed. This setting applies to all your characters. Updates pause in instances, battlegrounds and when Battle.net reports Appear Offline. Turning sharing off asks recipients to remove your dot.
+- LakoAtlas uses the OpenMapLoc protocol. Friends discovery exchanges short addon greetings without coordinates. Turn off both Friends on map and Share my position to disable discovery. The display switches and the Terrain button do not change sharing. No roster or position history is saved. If OpenMap is also loaded, LakoAtlas leaves outgoing messages to OpenMap.
+
 ## Commands
 
 Use `/lakoatlas` or `/latlas` with a zone open. The following commands also work without the button.
@@ -31,6 +40,10 @@ Use `/lakoatlas` or `/latlas` with a zone open. The following commands also work
 | `/lakoatlas labels` | Toggle area names |
 | `/lakoatlas zoom` | Toggle extra zoom |
 | `/lakoatlas follow` | Toggle player tracking |
+| `/lakoatlas friends` | Toggle the friends display |
+| `/lakoatlas guild` | Toggle the guild display |
+| `/lakoatlas share` | Toggle sending your own coordinates to guildmates and friends |
+| `/lakoatlas social` | Show visible counts and your sharing setting without changing it |
 | `/lakoatlas button` | Show or hide the map control |
 | `/lakoatlas refresh` | Redraw the current zone |
 | `/lakoatlas status` | Show the map ID, tile count and exploration or building counts |
@@ -41,8 +54,8 @@ Use `/lakoatlas` or `/latlas` with a zone open. The following commands also work
 - The six capital maps use the game's building textures. Stormwind, Orgrimmar, Darnassus and Thunder Bluff show buildings over the terrain. Ironforge and Undercity show interior layouts. Open Stormwind's city map to see the Royal Library, War Room and passages around the Keep's grassy courtyard.
 - Each city has one fixed view. Overlapping floors cannot all be shown at once. Outdoor zone maps still show the surface. The world, continents, dungeons and battlegrounds keep their original art.
 - City maps open in color. An outdoor zone with no discoveries opens in grayscale. Color returns through the game's own exploration shapes. When all known pieces are discovered, the whole zone is shown in color. Edge coverage depends on the client’s exploration textures. The status command counts map pieces, which may differ from achievement criteria.
-- Offline Lua 5.1 checks cover tile positions, masks, zone changes, room draw order and label placement. Check the graphics, quest pins and other addons in the game.
+- Offline Lua 5.1 checks cover tile positions, masks, zone changes, room draw order, label placement, roster matching, shared messages and privacy settings. Check the graphics, quest pins and other addons in the game.
 
 ## Credits
 
-The Lua addon uses terrain already installed with WoW. No map images are included. Map bounds, exploration geometry and area identifiers are based on Blizzard client tables for Forever 1.60.1.70245. The numeric terrain lookup uses the [OpenMap v0.8.19.2](https://github.com/openmap-world/openmap/releases/tag/v0.8.19.2) minimap index for Eastern Kingdoms and Kalimdor, with Zephras Isle from the client map data. See LICENSE-OpenMap.txt. City placement data and tile exclusions are adapted from [TerrainWorldMap](https://github.com/Dramacydal/TerrainWorldMap) v3.0.1 by Dramacydal. See LICENSE-TerrainWorldMap.txt. World of Warcraft and its artwork belong to Blizzard Entertainment.
+The Lua addon uses terrain already installed with WoW. No map images are included. Map bounds, exploration geometry and area identifiers are based on Blizzard client tables for Forever 1.60.1.70245. The numeric terrain lookup uses the [OpenMap v0.8.19.2](https://github.com/openmap-world/openmap/releases/tag/v0.8.19.2) minimap index for Eastern Kingdoms and Kalimdor, with Zephras Isle from the client map data. The roster, location protocol and social markers are adapted from [OpenMap's Friends.lua](https://github.com/openmap-world/openmap/blob/v0.8.19.2/OpenMap/Map/Friends.lua). See LICENSE-OpenMap.txt. City placement data and tile exclusions are adapted from [TerrainWorldMap](https://github.com/Dramacydal/TerrainWorldMap) v3.0.1 by Dramacydal. See LICENSE-TerrainWorldMap.txt. World of Warcraft and its artwork belong to Blizzard Entertainment.
