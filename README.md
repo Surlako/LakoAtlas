@@ -2,6 +2,12 @@
 
 Detailed terrain on individual zone maps in **World of Warcraft Forever**. Open the map with **M** to see terrain at every zoom level. Unexplored areas appear in grayscale and regain color as your character discovers them.
 
+## Zone colors and map controls in 0.3.4
+
+When you open an outdoor zone, neighboring terrain stays gray. Turn off **Unexplored in grayscale** to see the selected zone in color while keeping its neighbors gray. Capital maps keep their colors.
+
+The compact **Terrain** bar stays visible while you browse the map. On the world, continents and other maps with Blizzard artwork, it reads **LakoAtlas**. Click the three lines to open settings from any map.
+
 ## Saved zoom and social markers in 0.3.3
 
 LakoAtlas remembers your zoom and map center separately for each supported zone and capital. Close and reopen the map with **M** to return to the same view. With **Follow player** on, the map follows you at the saved zoom. Zoom all the way out to clear the saved view for that zone.
@@ -41,4 +47,4 @@ Read the [full guide](LakoAtlas/README.md) for all commands, coverage and testin
 
 A push to `main` that changes the addon's files runs the release workflow. Increase `## Version` in [LakoAtlas.toc](LakoAtlas/LakoAtlas.toc) to a new three-part version when an update is ready. The workflow checks the Lua files, builds a single-folder Forever archive and publishes a stable GitHub release. Existing versions are left intact.
 
-The terrain index, underground capitals and social features use work from OpenMap, credited in [LICENSE-OpenMap.txt](LakoAtlas/LICENSE-OpenMap.txt). City placements use data from TerrainWorldMap, credited in [LICENSE-TerrainWorldMap.txt](LakoAtlas/LICENSE-TerrainWorldMap.txt). No game images are bundled.
+The terrain and exploration indexes, underground capitals and social features use work from OpenMap, credited in [LICENSE-OpenMap.txt](LakoAtlas/LICENSE-OpenMap.txt). City placements use data from TerrainWorldMap, credited in [LICENSE-TerrainWorldMap.txt](LakoAtlas/LICENSE-TerrainWorldMap.txt). No game images are bundled.

@@ -1,6 +1,6 @@
-# LakoAtlas 0.3.3
+# LakoAtlas 0.3.4
 
-A standalone terrain layer for the WoW Forever 1.60.1 world map. Open **M** and select a zone. You get detailed terrain at all zoom levels. Unexplored areas are grayscale, and places your current character has discovered appear in color.
+A standalone terrain layer for the WoW Forever 1.60.1 world map. Open **M** and select a zone. You get detailed terrain at all zoom levels. Discovered areas of the selected zone appear in color. Neighboring terrain always stays gray on outdoor zone maps.
 
 ## Install
 
@@ -12,9 +12,9 @@ This addon has its own settings. You can leave your other addons and their saved
 
 ## Map controls
 
-- Click **Terrain** in the bottom left to compare with the original map. Click **Classic** to return.
+- The compact bar stays visible across map changes. Click **Terrain** in the bottom left to compare with the original map. Click **Classic** to return. On maps without terrain, the bar reads **LakoAtlas** and opens settings.
 - Click the three lines or right-click the button to open the menu. Move the control to the opposite side if it overlaps your UI.
-- **Unexplored in grayscale** is on by default. Turn it off for full color. The addon reads the game's discovery data each time you open the map and never changes exploration progress.
+- **Unexplored in grayscale** is on by default. Turn it off to see the selected zone in color. Neighboring terrain stays gray. The addon reads the game's discovery data each time you open the map and never changes exploration progress.
 - **Area names** uses the client's language. Labels that would overlap are skipped until there is room.
 - **Saved zoom** is automatic for supported zones and capitals. Each map remembers its last zoom and center across sessions. Zoom all the way out to clear that zone’s saved view. With Follow player enabled the map recenters on you at the remembered zoom.
 - **Extra zoom** adds steps up to 5× when the native zoom settings are in use. Saved zoom also works with the normal wheel steps. If another addon manages your zoom or you encounter a blocked action, switch off extra zoom and reload.
@@ -32,7 +32,7 @@ This addon has its own settings. You can leave your other addons and their saved
 
 ## Commands
 
-Use `/lakoatlas` or `/latlas` with a zone open. The following commands also work without the button.
+Use `/lakoatlas` or `/latlas` with the map open. The following commands also work without the button.
 
 | Command | Action |
 | --- | --- |
@@ -54,9 +54,9 @@ Use `/lakoatlas` or `/latlas` with a zone open. The following commands also work
 - 44 outdoor zones, including Zephras Isle, Mount Hyjal, Riverglades and Shen'dralas. Beyond the coast in the Eastern Kingdoms and Kalimdor, missing cells use the same deep-water texture as the open sea.
 - The six capital maps use the game's building textures. Stormwind, Orgrimmar, Darnassus and Thunder Bluff show buildings over the terrain. Ironforge and Undercity draw their interiors directly over the original city maps. When a tile is missing the original map stays visible underneath. The city status line shows accepted tile requests out of the available total. This count cannot confirm what appeared on screen. Open Stormwind's city map to see the Royal Library, War Room and passages around the Keep's grassy courtyard.
 - Each city has one fixed view. Overlapping floors cannot all be shown at once. Outdoor zone maps still show the surface. The world, continents, dungeons and battlegrounds keep their original art.
-- City maps open in color. An outdoor zone with no discoveries opens in grayscale. Color returns through the game's own exploration shapes. When all known pieces are discovered, the whole zone is shown in color. Edge coverage depends on the client’s exploration textures. The status command counts map pieces, which may differ from achievement criteria.
+- City maps open in color. An outdoor zone with no discoveries opens in grayscale. Color returns through the game's own exploration shapes. The game’s exploration shapes define the boundary, so some edges may differ from the zone transition line. The status command counts map pieces, which may differ from achievement criteria.
 - Offline Lua 5.1 checks cover tile positions, masks, zone changes, room draw order, label placement, roster matching, shared messages and privacy settings. Check the graphics, quest pins and other addons in the game.
 
 ## Credits
 
-The Lua addon uses terrain already installed with WoW. No map images are included. Map bounds, exploration geometry and area identifiers are based on Blizzard client tables for Forever 1.60.1.70245. The numeric terrain lookup uses the [OpenMap v0.8.19.2](https://github.com/openmap-world/openmap/releases/tag/v0.8.19.2) minimap index for Eastern Kingdoms and Kalimdor, with Zephras Isle from the client map data. The roster, location protocol and social markers are adapted from [OpenMap's Friends.lua](https://github.com/openmap-world/openmap/blob/v0.8.19.2/OpenMap/Map/Friends.lua). Ironforge and Undercity use OpenMap’s indoor tile layout from Data/Forever/CaveMinimap.lua and its projection from Map/Close.lua. See LICENSE-OpenMap.txt. Outdoor city placement data and tile exclusions are adapted from [TerrainWorldMap](https://github.com/Dramacydal/TerrainWorldMap) v3.0.1 by Dramacydal. See LICENSE-TerrainWorldMap.txt. World of Warcraft and its artwork belong to Blizzard Entertainment.
+The Lua addon uses terrain already installed with WoW. No map images are included. Map bounds, exploration geometry and area identifiers are based on Blizzard client tables for Forever 1.60.1.70245. The numeric terrain lookup uses the [OpenMap v0.8.19.2](https://github.com/openmap-world/openmap/releases/tag/v0.8.19.2) minimap index for Eastern Kingdoms and Kalimdor, with Zephras Isle from the client map data. The exploration mask IDs come from [OpenMap’s Forever Reveal table](https://github.com/openmap-world/openmap/blob/v0.8.19.2/OpenMap/Data/Forever/Reveal.lua). The roster, location protocol and social markers are adapted from [OpenMap's Friends.lua](https://github.com/openmap-world/openmap/blob/v0.8.19.2/OpenMap/Map/Friends.lua). Ironforge and Undercity use OpenMap’s indoor tile layout from Data/Forever/CaveMinimap.lua and its projection from Map/Close.lua. See LICENSE-OpenMap.txt. Outdoor city placement data and tile exclusions are adapted from [TerrainWorldMap](https://github.com/Dramacydal/TerrainWorldMap) v3.0.1 by Dramacydal. See LICENSE-TerrainWorldMap.txt. World of Warcraft and its artwork belong to Blizzard Entertainment.

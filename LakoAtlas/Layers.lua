@@ -1,6 +1,6 @@
 -- Two passes on the normal Blizzard canvas. A single desaturated terrain layer
--- covers the zone. A second layer restores color through this character's
--- exploration masks. The two use the same texture coordinates at every zoom.
+-- covers the canvas. A second layer restores color inside the selected zone,
+-- optionally restricted to this character's discoveries.
 local _, ns = ...
 local floor, ceil, min, max = math.floor, math.ceil, math.min, math.max
 local base, color, masks = {}, {}, {}
@@ -135,22 +135,31 @@ local function completeFiles(v, layer)
     return true
 end
 
-local function indexPieces(entries, records, layer)
-    local seen, pieces, known = {}, {}, 0
+local function indexPieces(entries, records, layer, fog)
+    local live, seen, pieces, known = {}, {}, {}, 0
     for _, v in ipairs(records or {}) do
         if not (issecretvalue and issecretvalue(v.isShownByMouseOver)) and not v.isShownByMouseOver
            and number(v.offsetX) and number(v.offsetY) and number(v.textureWidth)
            and number(v.textureHeight) and v.textureWidth > 0 and v.textureHeight > 0
            and completeFiles(v, layer) then
             local key = ("%d:%d:%d:%d"):format(v.textureWidth, v.textureHeight, v.offsetX, v.offsetY)
-            if not seen[key] then
-                seen[key] = true
-                pieces[#pieces+1] = v
-            end
+            live[key] = v
         end
     end
     for _, a in ipairs(entries) do
-        if seen[a[1]] then known = known + 1 end
+        local v = live[a[1]]
+        if v then
+            seen[a[1]] = true
+            known = known + 1
+            pieces[#pieces+1] = v
+        elseif not fog then
+            -- Fill the rest of this zone only. The static mask IDs are
+            -- never used as evidence of this character's exploration.
+            local w,h,x,y = a[1]:match("^(%d+):(%d+):(%d+):(%d+)$")
+            local piece = {textureWidth=tonumber(w), textureHeight=tonumber(h),
+                offsetX=tonumber(x), offsetY=tonumber(y), fileDataIDs=a[5]}
+            if completeFiles(piece, layer) then pieces[#pieces+1] = piece end
+        end
     end
     return seen, pieces, known
 end
@@ -204,25 +213,26 @@ function ns.DrawTerrain(parent, mapID, width, height, explored, layer, desaturat
     end
     local tiles = ns.GetTiles(mapID)
     local entries = ns.areas[mapID] or {}
-    local seen, pieces, known = indexPieces(entries, explored, layer)
-    -- Capitals have no exploration overlays. Once all known pieces are
-    -- discovered, small seams between their alpha masks should disappear.
-    local gray = desaturate and known < #entries or false
-    drawBackground(ns.zones[mapID], gray)
+    local seen, pieces, known = indexPieces(entries, explored, layer, desaturate)
+    -- Keep neighboring terrain gray even with a fully explored zone or fog
+    -- turned off. Capitals have no zone masks and retain their original color.
+    local outside = #entries > 0 and parent.CreateMaskTexture ~= nil
+    local gray = outside and desaturate and known < #entries or false
+    drawBackground(ns.zones[mapID], outside)
     for i, tile in ipairs(tiles) do
         local t = region(base, i, false, "BACKGROUND")
         usedBase = i
         place(t, tile.x*width, tile.y*height, tile.w*width, tile.h*height)
         t:SetTexture(tile.id, "CLAMP", "CLAMP", "TRILINEAR")
         t:SetTexCoord(tile.u0, tile.u1, tile.v0, tile.v1)
-        t:SetDesaturated(gray)
+        t:SetDesaturated(outside)
         t:Show()
     end
-    if gray and parent.CreateMaskTexture then
+    if outside then
         for _, piece in ipairs(pieces) do paint(layer, tiles, width, height, piece) end
     end
     local structures = ns.cityTiles[mapID]
     if structures then drawCity(structures, width, height, ns.zones[mapID].interior) end
     return {tiles=usedBase+usedBuildings, buildings=usedBuildings, masks=usedMasks, colored=usedColor, gray=gray,
-            known=known, total=#entries, seen=seen}
+            outside=outside, known=known, total=#entries, seen=seen}
 end

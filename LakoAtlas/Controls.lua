@@ -15,7 +15,8 @@ local caption = {
 }
 ns.caption = caption
 local keys = {"enabled", "fog", "labels", "zoom", "follow", "friends", "guild", "share"}
-local bar, menu, view, signal
+local bar, menu, view, signal, main
+local hasTerrain
 local switches = {}
 
 local function rect(f, layer, shade)
@@ -60,7 +61,7 @@ end
 function ns.UpdateControls()
     if not bar then return end
     local on = ns.db.enabled
-    view:SetText(on and tr("Terrain", "Gelände") or tr("Classic", "Klassisch"))
+    view:SetText(not hasTerrain and "LakoAtlas" or (on and tr("Terrain", "Gelände") or tr("Classic", "Klassisch")))
     view:SetTextColor(1,0.91,0.73)
     if on then signal:SetColorTexture(0.34,0.85,0.7,1)
     else signal:SetColorTexture(0.56,0.56,0.6,1) end
@@ -72,10 +73,20 @@ function ns.UpdateControls()
     end
 end
 
+-- The bar belongs to the world map, including maps with Blizzard-only art.
+-- In those views the whole button opens settings instead of changing terrain.
 function ns.ShowControls(available)
     if not bar then return end
-    if available and ns.db.button then bar:Show()
-    else menu:Hide() bar:Hide() end
+    if available~=hasTerrain then
+        hasTerrain=available
+        ns.UpdateControls()
+        local hint = available and tr("Click to switch maps. Right-click for options.",
+            "Klick wechselt die Ansicht. Rechtsklick öffnet das Menü.") or
+            tr("Open map options. This map uses Blizzard artwork.",
+               "Kartenoptionen öffnen. Diese Karte verwendet die Blizzard-Grafik.")
+        tooltip(main,"LakoAtlas",hint)
+    end
+    if ns.db.button then bar:Show() else bar:Hide() end
 end
 
 local function toggleMenu()
@@ -106,10 +117,11 @@ function ns.CreateControls(map)
     local scroll = map.ScrollContainer
     bar = CreateFrame("Frame", nil, map)
     bar:Hide()
+    if bar.SetIgnoreParentAlpha then bar:SetIgnoreParentAlpha(true) end
     bar:SetSize(109,25)
     bar:SetFrameLevel(math.max(map:GetFrameLevel()+100, 3100))
     surface(bar)
-    local main = button(bar,81,23)
+    main = button(bar,81,23)
     main:SetPoint("LEFT",1,0)
     signal = rect(main,"ARTWORK",{0.34,0.85,0.7,1})
     signal:SetPoint("LEFT",8,0)
@@ -127,15 +139,14 @@ function ns.CreateControls(map)
     end
     main:RegisterForClicks("LeftButtonUp","RightButtonUp")
     main:SetScript("OnClick",function(_,btn)
-        if btn=="RightButton" then toggleMenu() else ns.Toggle("enabled") end
+        if not hasTerrain or btn=="RightButton" then toggleMenu() else ns.Toggle("enabled") end
     end)
     more:SetScript("OnClick",toggleMenu)
-    tooltip(main,"LakoAtlas",tr("Click to switch maps. Right-click for options.",
-                              "Klick wechselt die Ansicht. Rechtsklick öffnet das Menü."))
     tooltip(more,"LakoAtlas",tr("Map options","Kartenoptionen"))
     menu = CreateFrame("Frame",nil,bar)
     menu:SetSize(224,65+25*#keys)
     menu:Hide()
+    bar:SetScript("OnHide",function() menu:Hide() end)
     menu:EnableMouse(true)
     menu:SetFrameLevel(bar:GetFrameLevel()+3)
     surface(menu)
@@ -151,7 +162,11 @@ function ns.CreateControls(map)
         label(item,caption[key],"GameFontHighlightSmall","LEFT",7,0)
         switches[key]=label(item,"","GameFontHighlightSmall","RIGHT",-7,0)
         item:SetScript("OnClick",function() ns.Toggle(key) end)
-        if key=="follow" then
+        if key=="fog" then
+            tooltip(item,caption[key],tr(
+                "Show unexplored areas of the selected zone in grayscale. Neighboring terrain always stays gray.",
+                "Zeigt unerforschte Teile des gewählten Gebiets in Graustufen. Benachbarte Gebiete bleiben immer grau."))
+        elseif key=="follow" then
             tooltip(item,caption[key],tr(
                 "Follow pauses over quest icons and blue quest areas. It resumes 5 seconds after you move away or 20 seconds after dragging the map.",
                 "Über Questsymbolen und blauen Questgebieten pausiert die Karte. Sie folgt dir 5 Sekunden nach Verlassen des Symbols oder Gebiets und 20 Sekunden nach dem Verschieben der Karte wieder."))
@@ -161,8 +176,8 @@ function ns.CreateControls(map)
                 "Teilt die genaue Position aller deiner Charaktere mit Gilde und kompatiblen Freunden, auch bei geschlossener Karte. Standardmäßig aus. In Instanzen pausiert."))
         elseif key=="friends" or key=="guild" then
             tooltip(item,caption[key],tr(
-                "Hover over a count to see who is in the zone. Class-colored dots show shared positions. This option keeps your own position private unless you enable sharing.",
-                "Bewege die Maus über eine Zahl, um die Namen im Gebiet zu sehen. Punkte in Klassenfarben zeigen geteilte Positionen. Deine Position teilst du nur mit der separaten Option."))
+                "Hover over a badge to see who is in the zone. Class-colored dots show shared positions. This option keeps your own position private unless you enable sharing.",
+                "Bewege die Maus über ein Symbol, um die Namen im Gebiet zu sehen. Punkte in Klassenfarben zeigen geteilte Positionen. Deine Position teilst du nur mit der separaten Option."))
         end
     end
     local swap = button(menu,214,24)
@@ -174,6 +189,5 @@ function ns.CreateControls(map)
         anchor(scroll)
         ns.SocialDirty()
     end)
-    bar:SetScript("OnHide",function() menu:Hide() end)
     ns.UpdateControls()
 end

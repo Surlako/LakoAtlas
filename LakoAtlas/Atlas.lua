@@ -254,6 +254,7 @@ local function tick(_, dt)
 end
 
 local function opened()
+    ns.ShowControls(ns.zones[readID()]~=nil)
     schedule()
     events:SetScript("OnUpdate",tick)
 end
@@ -262,14 +263,15 @@ local function closed()
     events:SetScript("OnUpdate",nil)
     ns.CloseZoom(lastID)
     clear()
-    ns.ShowControls(false)
     lastID = nil
     playerReset()
 end
 
 local function changeMap()
     if map:IsShown() then
-        if art and readID()~=lastID then art:Hide() end
+        local id=readID()
+        ns.ShowControls(ns.zones[id]~=nil)
+        if art and id~=lastID then art:Hide() end
         schedule()
     end
 end
@@ -327,7 +329,8 @@ local function command(msg)
         end
         tell(("%s (%d)  •  %d tiles  •  %d/%d map pieces explored  •  %d masks  •  %s"):format(
             zone.name,lastID,metrics.tiles,metrics.known,metrics.total,metrics.masks,
-            metrics.gray and "grayscale on" or "full color"))
+            not metrics.outside and "masks unavailable" or
+            (metrics.gray and "unexplored and neighbors gray" or "neighbors gray")))
         return
     elseif key=="refresh" then
         schedule()
@@ -341,7 +344,7 @@ local function command(msg)
         tell((ns.caption[key] or key) .. (ns.db[key] and "  |cff65dfbdON|r" or "  OFF"))
         return
     end
-    tell("Open a zone with M. /lakoatlas  on | off | fog | labels | zoom | follow | friends | guild | share | social | button | status | refresh")
+    tell("Open the map with M. /lakoatlas  on | off | fog | labels | zoom | follow | friends | guild | share | social | button | status | refresh")
 end
 
 events:RegisterEvent("ADDON_LOADED")

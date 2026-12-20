@@ -66,7 +66,7 @@ function GetBuildInfo() return "1.60.1", "71542" end
 modules["Layers.lua"]("LakoAtlas", ns)
 local sea=ns.terrainIDs[0][34*64+60]
 local stv=render(1434)
-assert(stv.gray and stv.known==0 and find(sea).gray)
+assert(stv.gray and stv.known==0 and stv.colored==0 and find(sea).gray)
 local function hasTile(x,y)
     for _, t in ipairs(ns.GetTiles(1434)) do
         if x>=t.x*668 and x<(t.x+t.w)*668 and y>=t.y*446 and y<(t.y+t.h)*446 then return true end
@@ -83,14 +83,48 @@ local partial=render(1434,{piece})
 assert(partial.gray and partial.masks==1 and partial.known==1 and partial.colored>0)
 ns.RefreshMasks()
 piece.isShownByMouseOver=true
-assert(render(1434,{piece}).known==0)
-assert(not render(1434,nil,false).gray and not find(sea).gray)
+local hovered=render(1434,{piece})
+assert(hovered.known==0 and hovered.colored==0)
+local other={textureWidth=512,textureHeight=256,offsetX=244,offsetY=0,fileDataIDs={8074091,8074092}}
+assert(render(1411,{other}).known==1 and render(1434,{other}).colored==0)
+
+-- Compare a fully explored zone to the same zone on a fresh character
+-- with fog disabled. Only the current zone's masks may restore color.
+local zones, areas, files=0,0,0
+for id, entries in pairs(ns.areas) do
+    local records, allowed={},{}
+    zones=zones+1
+    for _,a in ipairs(entries) do
+        local w,h,x,y=a[1]:match("^(%d+):(%d+):(%d+):(%d+)$")
+        records[#records+1]={textureWidth=tonumber(w),textureHeight=tonumber(h),
+            offsetX=tonumber(x),offsetY=tonumber(y),fileDataIDs=a[5]}
+        areas=areas+1
+        assert(#a[5]==math.ceil(w/256)*math.ceil(h/256))
+        for _,file in ipairs(a[5]) do
+            assert(file>0)
+            allowed[file]=true
+            files=files+1
+        end
+    end
+    local full=render(id,records)
+    assert(full.outside and not full.gray and full.known==#entries and full.colored>0)
+    local fresh=render(id,nil,false)
+    assert(fresh.outside and not fresh.gray and fresh.known==0 and not next(fresh.seen))
+    assert(fresh.masks==full.masks and fresh.colored==full.colored)
+    for _,t in ipairs(textures) do
+        if t.shown and t.layer=="BACKGROUND" and t.file then assert(t.gray) end
+        if t.shown and t.layer=="ARTWORK" then assert(t.mask and allowed[t.mask.file]) end
+    end
+end
+assert(zones==44 and areas==569 and files==964)
+assert(render(1434,nil,false).colored>0 and find(sea).gray)
 assert(render(2521).buildings==0 and not find(sea))
 
 local expected={[1453]=321,[1454]=186,[1455]=108,[1456]=20,[1457]=54,[1458]=217}
 for id=1453,1458 do
     local city=render(id)
-    assert(not city.gray and city.masks==0 and city.buildings==expected[id])
+    assert(not city.gray and not city.outside and city.masks==0 and city.buildings==expected[id])
+    assert(not find(sea) or not find(sea).gray)
     assert(city.tiles==city.buildings+#ns.GetTiles(id))
     assert((find(sea)==nil)==(ns.zones[id].interior==true))
     local levels, count={},0
