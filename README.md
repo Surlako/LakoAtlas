@@ -2,7 +2,11 @@
 
 Detailed terrain on individual zone maps in **World of Warcraft Forever**. Open the map with **M** to see terrain at every zoom level. Unexplored areas appear in grayscale and regain color as your character discovers them.
 
-## Friends and guild in 0.3.0
+## Ironforge and Undercity fix in 0.3.1
+
+The two underground capitals draw detailed interiors directly over Blizzard’s city map. There is no black backdrop covering the streets if the game is still loading tiles or cannot display them. Use `/latlas status` with the city open to see how many tile requests were accepted.
+
+## Friends and guild
 
 - Hover over a teal count on a continent or next to **Terrain** in a zone to see who's there. The game supplies zone names for online guildmates and friends without an extra addon.
 - Class-colored dots show people who share their location through LakoAtlas or OpenMap. Party and raid members keep Blizzard's markers.
@@ -29,4 +33,4 @@ Read the [full guide](LakoAtlas/README.md) for all commands, coverage and testin
 
 A push to `main` that changes the addon's files runs the release workflow. Increase `## Version` in [LakoAtlas.toc](LakoAtlas/LakoAtlas.toc) to a new three-part version when an update is ready. The workflow checks the Lua files, builds a single-folder Forever archive and publishes a stable GitHub release. Existing versions are left intact.
 
-The terrain index and social features use work from OpenMap, credited in [LICENSE-OpenMap.txt](LakoAtlas/LICENSE-OpenMap.txt). City placements use data from TerrainWorldMap, credited in [LICENSE-TerrainWorldMap.txt](LakoAtlas/LICENSE-TerrainWorldMap.txt). No game images are bundled.
+The terrain index, underground capitals and social features use work from OpenMap, credited in [LICENSE-OpenMap.txt](LakoAtlas/LICENSE-OpenMap.txt). City placements use data from TerrainWorldMap, credited in [LICENSE-TerrainWorldMap.txt](LakoAtlas/LICENSE-TerrainWorldMap.txt). No game images are bundled.

@@ -18,10 +18,17 @@ function widget:CreateMaskTexture() return self:CreateTexture(nil, "MASK") end
 function widget:AddMaskTexture(mask) assert(not self.mask) self.mask=mask end
 function widget:RemoveMaskTexture(mask) assert(self.mask==mask) self.mask=nil end
 function widget:SetDrawLayer(layer, order) self.layer,self.order=layer,order or 0 end
-function widget:SetTexture(file) self.file=file end
+local reject
+function widget:SetTexture(file,wrapX,wrapY)
+    if file and (reject==true or reject==file) then return false end
+    self.file,self.wrapX,self.wrapY=file,wrapX,wrapY
+    return true
+end
+function widget:SetColorTexture(r,g,b,a) self.opaque=a==1 end
 function widget:SetTexCoord(...) self.uv={...} end
 function widget:SetRotation(angle, pivot)
-    assert(pivot.x==0.5 and pivot.y==0.5)
+    if pivot then assert(pivot.x==0.5 and pivot.y==0.5) end
+    self.pivot=pivot
     self.angle=angle
 end
 function widget:SetSize(w,h) assert(w>0 and h>0) self.w,self.h=w,h end
@@ -89,10 +96,20 @@ for id=1453,1458 do
     local levels, count={},0
     for _,t in ipairs(textures) do
         assert(not t.mask)
-        if t.shown and t.parent~=art then
-            assert(t.parent.clip and t.parent.level==art:GetFrameLevel())
+        if t.shown and ns.zones[id].interior then
+            assert(t.layer=="OVERLAY" and not t.opaque and not t.fill, "City covered the native map")
+        end
+        if t.shown and t.point=="CENTER" then
+            assert(t.parent==art)
             assert(t.point=="CENTER" and t.order>=-8 and t.order<=7)
-            assert(t.angle and table.concat(t.uv)=="01110010")
+            if ns.zones[id].interior then
+                assert(t.wrapX=="CLAMPTOBLACKADDITIVE" and t.wrapY==t.wrapX)
+                assert(#t.uv==4 and t.uv[1]==0 and t.uv[2]>=1 and t.uv[3]<=0 and t.uv[4]==1)
+                assert(t.angle and not t.pivot)
+                assert(math.abs(t.w/t.h-1)<0.004)
+            else
+                assert(t.pivot and t.angle and table.concat(t.uv)=="01110010")
+            end
             levels[t.file]=t.order+8+(t.layer=="OVERLAY" and 16 or 0)
             count=count+1
         end
@@ -103,6 +120,21 @@ for id=1453,1458 do
             assert(levels[id]>levels[8115382], "Stormwind Keep roof hides a hallway")
         end
     end
+end
+-- Begin with outdoor terrain, then simulate rejected, partial and restored
+-- city data. A failed interior must leave every covering texture hidden.
+for _,id in ipairs({1455,1458}) do
+    render(1434)
+    reject=true
+    assert(render(id).tiles==0)
+    for _,t in ipairs(textures) do assert(not t.shown and not t.file) end
+    reject=ns.cityTiles[id][1].id
+    assert(render(id).tiles==expected[id]-1)
+    for _,t in ipairs(textures) do
+        assert(not t.shown or (t.file~=reject and t.layer=="OVERLAY"))
+    end
+    reject=nil
+    assert(render(id).tiles==expected[id])
 end
 local pooled=#textures
 render(1453)

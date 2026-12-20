@@ -69,10 +69,6 @@ local function canvasLayer(child)
         art = CreateFrame("Frame",nil,child)
         art:Hide()
         art:EnableMouse(false)
-        -- Interior maps, Zephras Isle and loading terrain use a dark backing.
-        local backing = art:CreateTexture(nil, "BACKGROUND", nil, -8)
-        backing:SetAllPoints(art)
-        backing:SetColorTexture(0, 0, 0, 1)
     end
     if child~=canvas then
         canvas = child
@@ -248,8 +244,10 @@ local function command(msg)
             return
         end
         if zone.city then
-            tell(("%s (%d)  •  %d terrain tiles  •  %d building tiles"):format(
-                zone.name,lastID,metrics.tiles-metrics.buildings,metrics.buildings))
+            local background = zone.interior and "Blizzard map" or
+                ("%d terrain tiles"):format(metrics.tiles-metrics.buildings)
+            tell(("%s (%d)  •  %s  •  %d/%d building tiles"):format(
+                zone.name,lastID,background,metrics.buildings,#ns.cityTiles[lastID]))
             return
         end
         tell(("%s (%d)  •  %d tiles  •  %d/%d map pieces explored  •  %d masks  •  %s"):format(
