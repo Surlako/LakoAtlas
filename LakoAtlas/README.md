@@ -1,4 +1,4 @@
-# LakoAtlas 0.3.2
+# LakoAtlas 0.3.3
 
 A standalone terrain layer for the WoW Forever 1.60.1 world map. Open **M** and select a zone. You get detailed terrain at all zoom levels. Unexplored areas are grayscale, and places your current character has discovered appear in color.
 
@@ -16,7 +16,8 @@ This addon has its own settings. You can leave your other addons and their saved
 - Click the three lines or right-click the button to open the menu. Move the control to the opposite side if it overlaps your UI.
 - **Unexplored in grayscale** is on by default. Turn it off for full color. The addon reads the game's discovery data each time you open the map and never changes exploration progress.
 - **Area names** uses the client's language. Labels that would overlap are skipped until there is room.
-- **Extra zoom** adds steps up to 5× when the native zoom settings are in use. If another addon manages your zoom or you encounter a blocked action, switch off extra zoom and reload.
+- **Saved zoom** is automatic for supported zones and capitals. Each map remembers its last zoom and center across sessions. Zoom all the way out to clear that zone’s saved view. With Follow player enabled the map recenters on you at the remembered zoom.
+- **Extra zoom** adds steps up to 5× when the native zoom settings are in use. Saved zoom also works with the normal wheel steps. If another addon manages your zoom or you encounter a blocked action, switch off extra zoom and reload.
 - **Follow player** is optional and off by default. It centers on you when zoomed into your own zone. Hover over a Questie icon, a Blizzard quest marker or a blue quest area to pause following. It resumes five seconds after you move away. Dragging pauses it for 20 seconds. If both pauses apply, the longer one wins. Zooming alone adds no delay. Centering pauses in combat and never changes your zone.
 - If the gamepad UI is active at login, use the commands below. The addon leaves controller zoom and tracking to the game.
 
@@ -24,8 +25,8 @@ This addon has its own settings. You can leave your other addons and their saved
 
 **Friends on map** and **Guild on map** start enabled. The lists include online characters from your guild, your WoW friends and eligible Battle.net friends playing WoW Forever in your realm pool and faction. People who appear on both lists count once. Your own character and current party or raid members keep their native markers.
 
-- **Teal counts** show how many people have a known zone without a shared position. On zone and capital maps the count sits next to Terrain. On continent and world maps it sits over each zone the game can place. Hover to see up to 25 names, levels and relationships.
-- **Class-colored dots** show recent coordinates shared by LakoAtlas or OpenMap users. Hover for the name and coordinates. After 150 seconds without an update the dot expires. The roster can still show the zone.
+- **Round teal badges** show a person for one friend or guildmate and a count for groups when only the zone is known. On zone and capital maps the badge sits next to Terrain. On continent and world maps it sits over each zone the game can place. Hover to see up to 25 names, levels and relationships.
+- **Class-colored dots** with a light outline show recent coordinates shared by LakoAtlas or OpenMap users. Hover for the name and coordinates. After 150 seconds without an update the dot expires. The roster can still show the zone.
 - **Share my position** starts off. Enabling it sends your position, class and level to your guild and compatible online friends, including while the map is closed. This setting applies to all your characters. Updates pause in instances, battlegrounds and when Battle.net reports Appear Offline. Turning sharing off asks recipients to remove your dot.
 - LakoAtlas uses the OpenMapLoc protocol. Friends discovery exchanges short addon greetings without coordinates. Turn off both Friends on map and Share my position to disable discovery. The display switches and the Terrain button do not change sharing. No roster or position history is saved. If OpenMap is also loaded, LakoAtlas leaves outgoing messages to OpenMap.
 

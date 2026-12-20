@@ -2,7 +2,11 @@
 
 Detailed terrain on individual zone maps in **World of Warcraft Forever**. Open the map with **M** to see terrain at every zoom level. Unexplored areas appear in grayscale and regain color as your character discovers them.
 
-## Follow player in 0.3.2
+## Saved zoom and social markers in 0.3.3
+
+LakoAtlas remembers your zoom and map center separately for each supported zone and capital. Close and reopen the map with **M** to return to the same view. With **Follow player** on, the map follows you at the saved zoom. Zoom all the way out to clear the saved view for that zone.
+
+## Follow player
 
 With **Follow player** enabled, the map stays still while you hover over a Questie icon, a Blizzard quest marker or a blue quest area. Following resumes five seconds after you move away. A hover never cuts short the 20-second pause after dragging the map.
 
@@ -12,8 +16,8 @@ The two underground capitals draw detailed interiors directly over Blizzard’s 
 
 ## Friends and guild
 
-- Hover over a teal count on a continent or next to **Terrain** in a zone to see who's there. The game supplies zone names for online guildmates and friends without an extra addon.
-- Class-colored dots show people who share their location through LakoAtlas or OpenMap. Party and raid members keep Blizzard's markers.
+- A round teal badge shows a person for one friend or guildmate and a number for groups. Hover to see who's in that zone. The game supplies zone names without an extra addon.
+- Class-colored dots with a light outline show shared positions from LakoAtlas or OpenMap. Party and raid members keep Blizzard's markers.
 - Right-click **Terrain** to toggle friends and guild members separately. **Share my position** is off by default. You can see shared positions without sharing your own.
 - Restart WoW after updating to load the new files.
 

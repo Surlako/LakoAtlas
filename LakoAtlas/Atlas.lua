@@ -181,7 +181,7 @@ local function update()
     if not zone or not ns.db.enabled then
         if dirty then
             clear()
-            ns.SyncZoom(map,id,false)
+            ns.SyncZoom(map,nil,false)
             ns.ShowControls(zone~=nil)
             dirty = false
         end
@@ -231,6 +231,7 @@ local function update()
         ns.DrawNames(art,id,w,h,scale,metrics,sc)
     end
     centerPlayer(id)
+    ns.RememberZoom(id)
 end
 
 -- Run outside Blizzard's map/quest callbacks. Poll only while M is open.
@@ -243,7 +244,7 @@ local function tick(_, dt)
     if not ok then
         failed,dirty,late = true,false,0
         if art then art:Hide() end
-        ns.SyncZoom(map,lastID,false)
+        ns.SyncZoom(map,nil,false)
         local detail = tostring(err)
         if detail~=lastProblem then
             lastProblem = detail
@@ -259,6 +260,7 @@ end
 
 local function closed()
     events:SetScript("OnUpdate",nil)
+    ns.CloseZoom(lastID)
     clear()
     ns.ShowControls(false)
     lastID = nil

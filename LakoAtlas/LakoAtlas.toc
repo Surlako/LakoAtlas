@@ -3,7 +3,7 @@
 ## Notes: Detailed zones and capitals, exploration shading, friends and guild members on the map. /lakoatlas
 ## Notes-deDE: Detaillierte Gebiete und Hauptstädte, Erkundung, Freunde und Gildenmitglieder auf der Karte. /lakoatlas
 ## Author: Surlako
-## Version: 0.3.2
+## Version: 0.3.3
 ## SavedVariables: LakoAtlasDB
 ## Category: Map
 ## X-Category: Map

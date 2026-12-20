@@ -57,7 +57,8 @@ function map:EnumeratePinsByTemplate(t)
 end
 local icon={GetName=function() return "QuestieFrame123" end,data={},miniMapIcon=false}
 local ns={zones=data.zones,CreateControls=noop,ShowControls=noop,UpdateControls=noop,AttachSocial=noop,
-    HideNames=noop,DrawNames=noop,ClearTerrain=noop,SyncZoom=noop,DrawTerrain=function() return {masks=0} end}
+    HideNames=noop,DrawNames=noop,ClearTerrain=noop,SyncZoom=noop,RememberZoom=noop,CloseZoom=noop,
+    DrawTerrain=function() return {masks=0} end}
 modules["Atlas.lua"]("LakoAtlas",ns)
 events:OnEvent("ADDON_LOADED","LakoAtlas")
 events:OnEvent("PLAYER_LOGIN")

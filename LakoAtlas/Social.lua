@@ -44,7 +44,31 @@ local function project(id,zone,x,y)
     end
 end
 
+-- The native raid blip has a dark outside edge. Each marker keeps its rim
+-- at a fixed screen size, including while the map zooms underneath it.
+local function disc(parent,layer,order,y)
+    local t=parent:CreateTexture(nil,layer,nil,order)
+    t:SetPoint("CENTER",parent,"CENTER",0,y or 0)
+    if t.SetSnapToPixelGrid then t:SetSnapToPixelGrid(false) end
+    if t.SetTexelSnappingBias then t:SetTexelSnappingBias(0) end
+    if t.SetAtlas and C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo("WhiteCircle-RaidBlips") then
+        t:SetAtlas("WhiteCircle-RaidBlips",false)
+    else
+        -- Same element in the Forever raid blip sheet.
+        t:SetTexture(1523129)
+        t:SetTexCoord(1/64,20/64,1/32,19/32)
+    end
+    return t
+end
+
+local function rim(pin,hovered)
+    if hovered then pin.edge:SetVertexColor(1,0.84,0.44)
+    elseif pin.place then pin.edge:SetVertexColor(0.98,0.96,0.89)
+    else pin.edge:SetVertexColor(0.38,0.91,0.78) end
+end
+
 local function leave(pin)
+    rim(pin,false)
     if GameTooltip:IsOwned(pin) then GameTooltip:Hide() end
 end
 
@@ -52,6 +76,7 @@ local function describe(pin)
     local list = pin.people
     if not list then return end
     local p,zone = pin.place,pin.zone
+    rim(pin,true)
     GameTooltip:SetOwner(pin,"ANCHOR_RIGHT")
     GameTooltip:AddLine(zoneNames[zone] or ns.zones[zone].name,1,0.84,0.5)
     for i,r in ipairs(list) do
@@ -87,43 +112,38 @@ local function widget(parent)
     f:EnableMouse(false)
     if f.SetMouseMotionEnabled then f:SetMouseMotionEnabled(true) end
     if f.SetMouseClickEnabled then f:SetMouseClickEnabled(false) end
-    f.edge=f:CreateTexture(nil,"BACKGROUND")
-    f.edge:SetAllPoints()
-    f.center=f:CreateTexture(nil,"ARTWORK")
-    f.center:SetPoint("TOPLEFT",1.5,-1.5)
-    f.center:SetPoint("BOTTOMRIGHT",-1.5,1.5)
-    f.count=f:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
+    f.edge=disc(f,"BACKGROUND",0)
+    f.center=disc(f,"ARTWORK",0)
+    f.head=disc(f,"ARTWORK",1,3)
+    f.head:SetSize(7,7)
+    f.shoulders=disc(f,"ARTWORK",1,-3.5)
+    f.shoulders:SetSize(13,6)
+    f.count=f:CreateFontString(nil,"OVERLAY","NumberFontNormal")
     f.count:SetPoint("CENTER")
+    f.count:SetTextColor(1,1,1)
     return f
-end
-
-local function circle(tex,r,g,b)
-    if tex.SetAtlas and C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo("WhiteCircle-RaidBlips") then
-        tex:SetAtlas("WhiteCircle-RaidBlips",false)
-        tex:SetVertexColor(r,g,b)
-    else
-        tex:SetColorTexture(r,g,b,1)
-    end
 end
 
 local function display(pin,zone,list,p)
     pin.zone,pin.people,pin.place = zone,list,p
+    -- One person gets a silhouette. Only groups need a count. Keep the
+    -- class-colored location dot visually distinct from either zone badge.
+    local single=not p and #list==1
+    local count=not p and not single and tostring(#list) or ""
+    local size=p and 16 or 23+math.max(0,#count-1)*5
+    pin:SetSize(size,size)
+    pin.edge:SetSize(size,size)
+    pin.center:SetSize(size-4,size-4)
+    rim(pin,false)
+    pin.count:SetText(count)
+    if single then pin.head:Show() pin.shoulders:Show()
+    else pin.head:Hide() pin.shoulders:Hide() end
     if p then
         local c=RAID_CLASS_COLORS and RAID_CLASS_COLORS[p.class or list[1].class]
-        pin:SetSize(13,13)
-        circle(pin.edge,0.02,0.02,0.02)
-        circle(pin.center,c and c.r or 1,c and c.g or 1,c and c.b or 1)
-        pin.count:SetText("")
+        pin.center:SetVertexColor(c and c.r or 1,c and c.g or 1,c and c.b or 1)
     else
         table.sort(list,function(a,b) return a.name<b.name end)
-        pin:SetSize(math.max(22,12+7*#tostring(#list)),19)
-        for _,tex in ipairs({pin.edge,pin.center}) do
-            tex:SetVertexColor(1,1,1)
-            tex:SetTexCoord(0,1,0,1)
-        end
-        pin.edge:SetColorTexture(0.33,0.80,0.69,1)
-        pin.center:SetColorTexture(0.03,0.09,0.11,0.96)
-        pin.count:SetText(tostring(#list))
+        pin.center:SetVertexColor(0.035,0.085,0.12)
     end
     pin:Show()
     if GameTooltip:IsOwned(pin) then describe(pin) end
@@ -161,8 +181,8 @@ local function atControls(zone,list)
     local x=ns.db.button and 125 or 10
     dock:SetFrameLevel(math.max(map:GetFrameLevel()+99,3099))
     dock:ClearAllPoints()
-    dock:SetPoint(side,map.ScrollContainer,side,ns.db.right and -x or x,38)
     display(dock,zone,list)
+    dock:SetPoint(side,map.ScrollContainer,side,ns.db.right and -x or x,47.5-dock:GetHeight()/2)
 end
 
 local function draw(id)
