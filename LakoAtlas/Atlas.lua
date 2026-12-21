@@ -47,6 +47,13 @@ local function questIcon(frame, tooltipOwner)
             if template=="QuestBlobPinTemplate" then return tooltipOwner and i==1 end
             if template=="QuestPinTemplate" or template=="QuestOfferPinTemplate"
                or template=="QuestHubPinTemplate" then return true end
+            -- Naowh's objectives, path dots and turn-ins share one template.
+            -- Its minimap buttons reuse the tooltip but have no map template.
+            if template=="NaowhForeverQuestGiverPinTemplate"
+               or template=="NaowhForeverQuestObjectivePinTemplate"
+               or template=="NaowhForeverAttunementPinTemplate" then
+                return not frame.IsVisible or frame:IsVisible()
+            end
         end
         local name = frame.GetName and frame:GetName()
         if plain(name) and type(name)=="string" and name:match("^QuestieFrame%d+$") then

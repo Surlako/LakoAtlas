@@ -22,7 +22,7 @@ LakoAtlas remembers your zoom and map center separately for each supported zone 
 
 ## Follow player
 
-With **Follow player** enabled, the map stays still while you hover over a Questie icon, a Blizzard quest marker or a blue quest area. Following resumes five seconds after you move away. A hover never cuts short the 20-second pause after dragging the map.
+With **Follow player** enabled, the map stays still while you hover over a quest marker from Naowh Forever, Questie or Blizzard, or a blue quest area. Naowh Forever support includes quest givers, objectives, path dots, turn-ins and attunement quests. Following resumes five seconds after you move away. A hover never cuts short the 20-second pause after dragging the map.
 
 ## Ironforge and Undercity
 

@@ -85,6 +85,41 @@ focus={}
 step(4.9,0)
 step(0.2,1)
 assert(sc.targetScrollX==playerX)
+-- Naowh Forever's map pins can own the tooltip or have a focused child.
+-- Givers stop an in-flight pan. Objectives, path dots and hand-ins share
+-- a template. Moving between pins keeps extending the same hover pause.
+local giver={pinTemplate="NaowhForeverQuestGiverPinTemplate",IsVisible=yes}
+local objective={pinTemplate="NaowhForeverQuestObjectivePinTemplate",IsVisible=yes}
+local attune={pinTemplate="NaowhForeverAttunementPinTemplate",IsVisible=yes}
+focus={giver}
+step(0.1,1)
+assert(sc.targetScrollX==sc.currentScrollX and sc.targetScrollY==sc.currentScrollY)
+playerX=0.67
+step(7,0)
+focus={{GetParent=function() return objective end}}
+step(6,0)
+focus,owner={},objective
+step(6,0)
+owner=nil
+step(4.9,0)
+step(0.2,1)
+assert(sc.targetScrollX==playerX)
+sc.currentScrollX,sc.currentScrollY=sc.targetScrollX,sc.targetScrollY
+owner=attune
+playerX=0.68
+step(0.1,0)
+owner=nil
+step(4.9,0)
+step(0.2,1)
+-- The minimap reuses the tooltip handler on a plain button. Non-quest
+-- templates and hidden pins must also leave following active.
+focus={{pinTemplate="NaowhForeverGatheredPinTemplate"},
+       {pinTemplate="NaowhForeverRarePinTemplate"},
+       {pinTemplate=giver.pinTemplate,IsVisible=function() return false end}}
+owner={quests={123},Icon={}}
+playerX=0.69
+step(0.1,1)
+focus,owner={},nil
 -- A native blue area can be under a different tooltip. Do not disturb
 -- another addon's target or skip re-centering a stationary player.
 sc.targetScrollX=0.45
@@ -110,7 +145,7 @@ sc.dragging=true
 step(1,0)
 sc.dragging=false
 step(1,0)
-focus={icon}
+focus={giver}
 step(2,0)
 focus={}
 step(17.9,0)

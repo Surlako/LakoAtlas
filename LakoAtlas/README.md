@@ -1,4 +1,4 @@
-# LakoAtlas 0.3.7
+# LakoAtlas 0.3.8
 
 A standalone terrain layer for the WoW Forever 1.60.1 world map. Open **M** and select a zone. You get detailed terrain at all zoom levels. Neighboring zones always appear in full color. Restart WoW after updating to load the new exploration masks.
 
@@ -19,7 +19,7 @@ This addon has its own settings. You can leave your other addons and their saved
 - **Area names** uses the client's language. Labels that would overlap are skipped until there is room.
 - **Saved zoom** is automatic for supported zones and capitals. Each map remembers its last zoom and center across sessions. Zoom all the way out to clear that zone’s saved view. With Follow player enabled the map recenters on you at the remembered zoom.
 - **Extra zoom** adds steps up to 5× when the native zoom settings are in use. Saved zoom also works with the normal wheel steps. If another addon manages your zoom or you encounter a blocked action, switch off extra zoom and reload.
-- **Follow player** is optional and off by default. It centers on you when zoomed into your own zone. Hover over a Questie icon, a Blizzard quest marker or a blue quest area to pause following. It resumes five seconds after you move away. Dragging pauses it for 20 seconds. If both pauses apply, the longer one wins. Zooming alone adds no delay. Centering pauses in combat and never changes your zone.
+- **Follow player** is optional and off by default. It centers on you when zoomed into your own zone. Hover over a Naowh Forever, Questie or Blizzard quest marker or a blue quest area to pause following. Naowh Forever support includes quest givers, objectives, path dots, turn-ins and attunement quests. Following resumes five seconds after you move away. Dragging pauses it for 20 seconds. If both pauses apply, the longer one wins. Zooming alone adds no delay. Centering pauses in combat and never changes your zone.
 - If the gamepad UI is active at login, use the commands below. The addon leaves controller zoom and tracking to the game.
 
 ## Friends and guild

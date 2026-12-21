@@ -173,8 +173,8 @@ function ns.CreateControls(map)
                 "Zeigt nur unerforschte Teile des ausgewählten Gebiets in Graustufen. Benachbarte Gebiete bleiben farbig."))
         elseif key=="follow" then
             tooltip(item,caption[key],tr(
-                "Follow pauses over quest icons and blue quest areas. It resumes 5 seconds after you move away or 20 seconds after dragging the map.",
-                "Über Questsymbolen und blauen Questgebieten pausiert die Karte. Sie folgt dir 5 Sekunden nach Verlassen des Symbols oder Gebiets und 20 Sekunden nach dem Verschieben der Karte wieder."))
+                "Follow pauses over Naowh Forever, Questie and Blizzard quest icons and blue quest areas. It resumes 5 seconds after you move away or 20 seconds after dragging the map.",
+                "Über Questsymbolen von Naowh Forever, Questie und Blizzard sowie blauen Questgebieten pausiert die Karte. Sie folgt dir wieder 5 Sekunden, nachdem du die Maus wegbewegst, oder 20 Sekunden nach dem Verschieben der Karte."))
         elseif key=="share" then
             tooltip(item,caption[key],tr(
                 "Send your exact position to your guild and compatible friends on all characters, even with the map closed. Off by default. Paused in instances.",
