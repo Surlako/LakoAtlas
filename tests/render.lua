@@ -73,7 +73,7 @@ function GetBuildInfo() return "1.60.1", "71542" end
 modules["Layers.lua"]("LakoAtlas", ns)
 local sea=ns.terrainIDs[0][34*64+60]
 local stv=render(1434)
-assert(stv.gray and stv.known==0 and stv.colored==0 and find(sea).gray)
+assert(stv.gray and stv.known==0 and stv.colored==0 and stv.masks==1 and not find(sea).gray)
 local function hasTile(x,y)
     for _, t in ipairs(ns.GetTiles(1434)) do
         if x>=t.x*668 and x<(t.x+t.w)*668 and y>=t.y*446 and y<(t.y+t.h)*446 then return true end
@@ -89,7 +89,7 @@ local piece={textureWidth=256,textureHeight=256,offsetX=152,offsetY=90,fileDataI
 local partial=render(1434,{piece})
 assert(partial.gray and partial.masks==3 and partial.known==1 and partial.colored>0)
 local path="Interface\\AddOns\\LakoAtlas\\Boundaries\\"
-local function checkLayers(id,partial,width,height)
+local function checkLayers(id,partial,width,height,undiscovered)
     local border, count, restored=nil,0,0
     for _,t in ipairs(textures) do
         if t.shown and t.layer=="ARTWORK" and t.order==0 then
@@ -97,22 +97,23 @@ local function checkLayers(id,partial,width,height)
             assert(t.edge.file==path.."Reveal.tga")
             restored=restored+1
         elseif t.shown and t.mask then
-            assert(t.gray and not t.edge and (t.order==1 or t.order==-6))
+            assert(t.gray and not t.edge and t.layer=="BORDER" and t.order==0)
             border=border or t.mask
-            assert(t.mask==border and border.file==path..id..".tga")
+            assert(t.mask==border and border.file==path.."Fog-"..id..".tga")
             assert(border.x==0 and border.y==0 and border.w==width and border.h==height)
-            if t.order==1 then count=count+1 end
+            count=count+1
         else
-            assert(not t.mask and not t.edge)
+            assert(not t.mask and not t.edge and not (t.shown and t.gray))
         end
     end
-    assert(count==#ns.GetTiles(id) and (restored>0)==partial)
+    local expected=(partial or undiscovered) and #ns.GetTiles(id) or 0
+    assert(count==expected and (restored>0)==partial)
 end
 ns.RefreshMasks()
 checkLayers(1434,true,668,446)
 piece.isShownByMouseOver=true
 local hovered=render(1434,{piece})
-assert(hovered.known==0 and hovered.colored==0 and hovered.masks==0)
+assert(hovered.known==0 and hovered.colored==0 and hovered.masks==1)
 local other={textureWidth=512,textureHeight=256,offsetX=244,offsetY=0,fileDataIDs={8074091,8074092}}
 assert(render(1411,{other}).known==1 and render(1434,{other}).colored==0)
 -- A single soft edge spans both files of the same discovery.
@@ -139,12 +140,15 @@ for id, entries in pairs(ns.areas) do
         areas=areas+1
     end
     local full=render(id,records)
-    assert(full.outside and not full.gray and full.known==#entries and full.masks==1)
+    assert(not full.gray and full.known==#entries and full.masks==0)
     checkLayers(id,false,668,446)
     local fresh=render(id,nil,false)
-    assert(fresh.outside and not fresh.gray and fresh.known==0 and not next(fresh.seen))
-    assert(fresh.masks==1 and fresh.colored==full.colored)
+    assert(not fresh.gray and fresh.known==0 and not next(fresh.seen))
+    assert(fresh.masks==0 and fresh.colored==full.colored)
     checkLayers(id,false,668,446)
+    local unknown=render(id)
+    assert(unknown.gray and unknown.masks==1 and unknown.known==0 and unknown.colored==0)
+    checkLayers(id,false,668,446,true)
     if #records>1 then
         table.remove(records)
         local part=render(id,records)
@@ -155,11 +159,12 @@ for id, entries in pairs(ns.areas) do
 end
 assert(zones==44 and areas==569 and files==964)
 -- If a file is missing, leave the terrain visible and allow the next map to load.
-reject=path.."1434.tga"
-local missing=render(1434,nil,false)
-assert(not missing.outside and missing.masks==0 and not find(sea).gray)
+reject=path.."Fog-1434.tga"
+local missing=render(1434)
+assert(missing.fogUnavailable and not missing.gray and missing.masks==0 and not find(sea).gray)
+checkLayers(1434,false,668,446)
 reject=nil
-assert(render(1434,nil,false).outside)
+assert(render(1434).gray)
 assert(render(2521).buildings==0 and not find(sea))
 
 -- A replaced canvas must own every newly visible overlay and mask.
@@ -173,7 +178,7 @@ render(1434,nil,false)
 local expected={[1453]=321,[1454]=186,[1455]=108,[1456]=20,[1457]=54,[1458]=217}
 for id=1453,1458 do
     local city=render(id)
-    assert(not city.gray and not city.outside and city.masks==0 and city.buildings==expected[id])
+    assert(not city.gray and not city.fogUnavailable and city.masks==0 and city.buildings==expected[id])
     assert(not find(sea) or not find(sea).gray)
     assert(city.tiles==city.buildings+#ns.GetTiles(id))
     assert((find(sea)==nil)==(ns.zones[id].interior==true))
@@ -251,25 +256,26 @@ do
         end
         assert(visible>0,"Repair missing on its own map "..group)
         local m=render(id,nil,false)
-        assert(m.tiles==#ns.GetTiles(id) and m.repairs==#list and m.outside)
+        assert(m.tiles==#ns.GetTiles(id) and m.repairs==#list and m.masks==#list)
+        for _,t in ipairs(textures) do
+            if t.shown then assert(not t.gray and not t.edge) end
+        end
+        local unknown=render(id)
+        assert(unknown.gray and unknown.colored==0 and unknown.masks==#list+1)
         local samples, gray=0,0
         for _,t in ipairs(textures) do
             if t.shown and shape(t.mask) then
                 assert(t.layer=="BACKGROUND" and not t.gray and not t.edge)
                 samples=samples+1
-            elseif t.shown and shape(t.edge) then
-                assert(t.layer=="ARTWORK" and t.order<=7 and t.gray)
-                assert(t.mask.file==path..id..".tga")
-                gray=gray+1
+            elseif t.shown and t.gray then
+                assert(t.layer=="BORDER" and t.order<=7)
+                assert(t.mask.file==path.."Fog-"..id..".tga")
+                if shape(t.edge) then gray=gray+1 end
             end
         end
         assert(samples==#list and gray==#list)
     end
     local fresh=render(1434)
-    assert(fresh.gray and fresh.colored==0 and fresh.masks==fresh.repairs and fresh.repairs>0)
-    for _,t in ipairs(textures) do
-        if t.shown and shape(t.mask) then assert(t.gray) end
-    end
     local entries=ns.areas[1434]
     ns.areas[1434]={{"1002:668:0:0"},{"100:100:100:100"}}
     local part=render(1434,{{textureWidth=1002,textureHeight=668,offsetX=0,offsetY=0,
@@ -279,7 +285,7 @@ do
     ns.RefreshMasks()
     local reveals=0
     for _,t in ipairs(textures) do
-        if t.shown and t.layer=="BORDER" and t.order>0 then
+        if t.shown and t.layer=="ARTWORK" and t.order>0 then
             assert(not t.gray and shape(t.edge) and type(t.mask.file)=="number")
             reveals=reveals+1
         end

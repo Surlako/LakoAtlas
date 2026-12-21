@@ -331,8 +331,8 @@ local function command(msg)
         end
         tell(("%s (%d)  •  %d tiles  •  %d/%d map pieces explored  •  %d masks  •  %d repair samples  •  %s"):format(
             zone.name,lastID,metrics.tiles,metrics.known,metrics.total,metrics.masks,metrics.repairs,
-            not metrics.outside and "masks unavailable" or
-            (metrics.gray and "unexplored and neighbors gray" or "neighbors gray")))
+            metrics.fogUnavailable and "exploration mask unavailable" or
+            (metrics.gray and "unexplored areas in this zone gray" or "full color")))
         return
     elseif key=="refresh" then
         schedule()

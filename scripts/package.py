@@ -86,7 +86,7 @@ with ZipFile(asset) as archive:
         assert name.startswith("LakoAtlas/") and archive.read(name) == contents[name]
     check = runpy.run_path(str(root / "tests" / "borders.py"))["check_borders"]
     check({Path(name).name:archive.read(name) for name in archive.namelist()
-           if name.startswith("LakoAtlas/Boundaries/")})
+           if name.startswith("LakoAtlas/Boundaries/")}, ns.zones)
 
 metadata = {"releases": [{"filename": asset.name, "nolib": False,
              "metadata": [{"flavor": "forever", "interface": int(interface)}]}]}

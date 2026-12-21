@@ -1,6 +1,6 @@
-# LakoAtlas 0.3.6
+# LakoAtlas 0.3.7
 
-A standalone terrain layer for the WoW Forever 1.60.1 world map. Open **M** and select a zone. You get detailed terrain at all zoom levels. Discovered areas of the selected zone appear in color. Neighboring terrain always stays gray on outdoor zone maps.
+A standalone terrain layer for the WoW Forever 1.60.1 world map. Open **M** and select a zone. You get detailed terrain at all zoom levels. Neighboring zones always appear in full color. Restart WoW after updating to load the new exploration masks.
 
 ## Install
 
@@ -15,7 +15,7 @@ This addon has its own settings. You can leave your other addons and their saved
 - The compact bar stays visible across map changes. Click **Terrain** in the bottom left to compare with the original map. Click **Classic** to return. On maps without terrain, the bar reads **LakoAtlas** and opens settings.
 - Click the three lines or right-click the button to open the menu. Move the control to the opposite side if it overlaps your UI.
 - **Terrain repairs** blends nearby terrain across 21 land seams and 7 water seams. This setting starts on. Turn it off to see the original detailed tiles at the same zoom. The effect applies only on outdoor zone maps. Restart the game after updating so it can load the new mask files.
-- **Unexplored in grayscale** is on by default. Turn it off to see the selected zone in color. Neighboring terrain stays gray. The addon reads the game's discovery data each time you open the map and never changes exploration progress.
+- **Unexplored in grayscale** is on by default and affects only undiscovered areas of the selected zone. Turn it off for full color everywhere. The addon reads the game's discovery data each time you open the map and never changes exploration progress.
 - **Area names** uses the client's language. Labels that would overlap are skipped until there is room.
 - **Saved zoom** is automatic for supported zones and capitals. Each map remembers its last zoom and center across sessions. Zoom all the way out to clear that zone’s saved view. With Follow player enabled the map recenters on you at the remembered zoom.
 - **Extra zoom** adds steps up to 5× when the native zoom settings are in use. Saved zoom also works with the normal wheel steps. If another addon manages your zoom or you encounter a blocked action, switch off extra zoom and reload.
@@ -39,7 +39,7 @@ Use `/lakoatlas` or `/latlas` with the map open. The following commands also wor
 | --- | --- |
 | `/lakoatlas on` or `/lakoatlas off` | Select terrain or Blizzard's map |
 | `/lakoatlas repairs` | Toggle terrain repairs and save your choice |
-| `/lakoatlas fog` | Toggle grayscale for undiscovered terrain |
+| `/lakoatlas fog` | Toggle grayscale for undiscovered terrain in the selected zone |
 | `/lakoatlas labels` | Toggle area names |
 | `/lakoatlas zoom` | Toggle extra zoom |
 | `/lakoatlas follow` | Toggle player tracking |
@@ -56,7 +56,7 @@ Use `/lakoatlas` or `/latlas` with the map open. The following commands also wor
 - 44 outdoor zones, including Zephras Isle, Mount Hyjal, Riverglades and Shen'dralas. Beyond the coast in the Eastern Kingdoms and Kalimdor, missing cells use the same deep-water texture as the open sea.
 - The six capital maps use the game's building textures. Stormwind, Orgrimmar, Darnassus and Thunder Bluff show buildings over the terrain. Ironforge and Undercity draw their interiors directly over the original city maps. When a tile is missing the original map stays visible underneath. The city status line shows accepted tile requests out of the available total. This count cannot confirm what appeared on screen. Open Stormwind's city map to see the Royal Library, War Room and passages around the Keep's grassy courtyard.
 - Each city has one fixed view. Overlapping floors cannot all be shown at once. Outdoor zone maps still show the surface. The world, continents, dungeons and battlegrounds keep their original art.
-- City maps open in color. An outdoor zone with no discoveries opens in grayscale. Color returns through the game's own exploration shapes. A separate map-wide mask softly fades neighboring terrain to gray. The transition follows the terrain grid and is intentionally gradual. The game still determines the precise crossing point. The status command counts map pieces, which may differ from achievement criteria.
+- City maps open in color. Exploration shading fades out inside the selected outdoor zone, so neighboring terrain stays in color even on a new character. Color returns through the game's own exploration shapes as you travel. The status command counts map pieces, which may differ from achievement criteria.
 - Offline Lua 5.1 checks cover tile positions, masks, zone changes, room draw order, label placement, roster matching, shared messages and privacy settings. Check the graphics, quest pins and other addons in the game.
 
 ## Credits

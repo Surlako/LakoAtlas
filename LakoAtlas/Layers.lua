@@ -1,5 +1,5 @@
--- Exploration and zone borders are separate. The final grayscale pass covers
--- neighboring terrain once, regardless of how many discoveries overlap there.
+-- Start in full color. Only the selected zone can receive exploration fog.
+-- Discoveries restore color above that fog using the client's own shapes.
 local _, ns = ...
 local floor, ceil, min, max = math.floor, math.ceil, math.min, math.max
 local base, overlays, masks = {}, {}, {}
@@ -76,7 +76,7 @@ end
 
 -- Leave Blizzard's map visible through gaps in underground city art, even
 -- when the client cannot supply any of the requested minimap textures.
-local function drawBackground(zone, gray)
+local function drawBackground(zone)
     if zone.interior then return end
     if not backing then
         backing = owner:CreateTexture(nil, "BACKGROUND", nil, -8)
@@ -91,7 +91,7 @@ local function drawBackground(zone, gray)
         ocean:SetAllPoints(owner)
     end
     ocean:SetTexture(204585, "CLAMP", "CLAMP", "TRILINEAR")
-    ocean:SetDesaturated(gray)
+    ocean:SetDesaturated(false)
     ocean:Show()
 end
 
@@ -211,8 +211,7 @@ local function paint(layer, tiles, w, h, v, fixes)
                     local du, dv = (tile.u1-tile.u0)/tile.w, (tile.v1-tile.v0)/tile.h
                     -- Keep the client's discovery shape on every sample. On
                     -- repairs the second mask is the local feathered outline.
-                    local t = overlay(mask,fix and fix.mask or edge,
-                                      #fixes>0 and "BORDER" or "ARTWORK",
+                    local t = overlay(mask,fix and fix.mask or edge,"ARTWORK",
                                       fix and tile.level or 0,false)
                     place(t, x0*w, y0*h, (x1-x0)*w, (y1-y0)*h)
                     t:SetTexture(tile.id, "CLAMP", "CLAMP", "TRILINEAR")
@@ -235,7 +234,7 @@ end
 
 -- Texture regions only. No new frames, mouse handlers or map providers.
 -- Leave the native tile visible if a mask or source texture is unavailable.
-local function drawRepairs(id,w,h,gray)
+local function drawRepairs(id,w,h)
     local fixes = {}
     if not (ns.db and ns.db.repairs and owner.CreateMaskTexture) then return fixes end
     local list = ns.GetRepairs(id)
@@ -243,7 +242,7 @@ local function drawRepairs(id,w,h,gray)
     for _,tile in ipairs(list) do
         local mask = makeMask(tile.path,tile.mx*w,tile.my*h,tile.mw*w,tile.mh*h)
         if mask then
-            local t = overlay(mask,nil,"BACKGROUND",tile.level,gray)
+            local t = overlay(mask,nil,"BACKGROUND",tile.level,false)
             if terrainTile(t,tile,w,h) then
                 bind(usedOverlays)
                 t:Show()
@@ -259,28 +258,19 @@ local function drawRepairs(id,w,h,gray)
     return fixes
 end
 
--- A single mask in canvas coordinates keeps the transition continuous across
--- terrain tiles and through the offshore fill at every pan and zoom level.
-local function shadeNeighbors(id,tiles,w,h,gray,fixes)
-    local border = makeMask(folder..id..".tga",0,0,w,h)
-    if not border then return false end
-    local world = ns.zones[id].world
-    if not gray and (world==0 or world==1) then
-        local sea = overlay(border,nil,"BACKGROUND",-6,true)
-        place(sea,0,0,w,h)
-        sea:SetTexture(204585,"CLAMP","CLAMP","TRILINEAR")
-        sea:SetTexCoord(0,1,0,1)
-        bind(usedOverlays)
-        sea:Show()
-    end
+-- The mask fades inward. Its transparent exterior leaves adjacent zones
+-- in color even when this character has no discoveries on the current map.
+local function drawFog(id,tiles,w,h,fixes)
+    local zone = makeMask(folder.."Fog-"..id..".tga",0,0,w,h)
+    if not zone then return false end
     for _,tile in ipairs(tiles) do
-        local t = overlay(border,nil,"ARTWORK",1,true)
+        local t = overlay(zone,nil,"BORDER",0,true)
         terrainTile(t,tile,w,h)
         bind(usedOverlays)
         t:Show()
     end
     for _,fix in ipairs(fixes) do
-        local t = overlay(border,fix.mask,"ARTWORK",1+fix.tile.level,true)
+        local t = overlay(zone,fix.mask,"BORDER",fix.tile.level,true)
         terrainTile(t,fix.tile,w,h)
         bind(usedOverlays)
         t:Show()
@@ -297,26 +287,25 @@ function ns.DrawTerrain(parent, mapID, width, height, explored, layer, desaturat
     local tiles = ns.GetTiles(mapID)
     local entries = ns.areas[mapID] or {}
     local seen, pieces, known = indexPieces(entries, explored, layer)
-    local outside = #entries > 0 and parent.CreateMaskTexture ~= nil
-    local gray = outside and desaturate and known < #entries or false
-    drawBackground(ns.zones[mapID], gray)
+    drawBackground(ns.zones[mapID])
     for i, tile in ipairs(tiles) do
         local t = region(base, i, false, "BACKGROUND")
         usedBase = i
         terrainTile(t,tile,width,height)
-        t:SetDesaturated(gray)
+        t:SetDesaturated(false)
         t:Show()
     end
-    local fixes = drawRepairs(mapID,width,height,gray)
+    local fixes = drawRepairs(mapID,width,height)
+    local needsFog = desaturate and known < #entries
+    local gray = needsFog and parent.CreateMaskTexture ~= nil
+        and drawFog(mapID,tiles,width,height,fixes) or false
+    local beforeReveals = usedOverlays
     if gray then
         for _, piece in ipairs(pieces) do paint(layer, tiles, width, height, piece, fixes) end
     end
-    local colored = gray and (usedOverlays-#fixes) or usedBase
-    if outside and colored>0 then
-        outside = shadeNeighbors(mapID,tiles,width,height,gray,fixes)
-    end
+    local colored = gray and (usedOverlays-beforeReveals) or usedBase
     local structures = ns.cityTiles[mapID]
     if structures then drawCity(structures, width, height, ns.zones[mapID].interior) end
     return {tiles=usedBase+usedBuildings, repairs=#fixes, buildings=usedBuildings, masks=usedMasks, colored=colored, gray=gray,
-            outside=outside, known=known, total=#entries, seen=seen}
+            fogUnavailable=needsFog and not gray, known=known, total=#entries, seen=seen}
 end

@@ -169,8 +169,8 @@ function ns.CreateControls(map)
                 "Glättet eckige Übergänge an Land und im Wasser auf detaillierten Gebietskarten. Schalte die Option aus, um das ursprüngliche Gelände zu sehen."))
         elseif key=="fog" then
             tooltip(item,caption[key],tr(
-                "Show unexplored areas of the selected zone in grayscale. Neighboring terrain always stays gray.",
-                "Zeigt unerforschte Teile des gewählten Gebiets in Graustufen. Benachbarte Gebiete bleiben immer grau."))
+                "Show only unexplored areas of the selected zone in grayscale. Neighboring zones stay in color.",
+                "Zeigt nur unerforschte Teile des ausgewählten Gebiets in Graustufen. Benachbarte Gebiete bleiben farbig."))
         elseif key=="follow" then
             tooltip(item,caption[key],tr(
                 "Follow pauses over quest icons and blue quest areas. It resumes 5 seconds after you move away or 20 seconds after dragging the map.",

@@ -1,10 +1,13 @@
 """Verify the packaged mask bytes independently of the terrain generator."""
+import json
 import struct
+from math import floor
+from pathlib import Path
 
 
-def check_borders(data):
+def check_borders(data, zones):
     maps = [1411, 1412, 1413, *range(1416, 1453), 2482, 2521, 2548, 2652]
-    assert set(data) == {f"{i}.tga" for i in maps} | {"Reveal.tga"}
+    assert set(data) == {f"Fog-{i}.tga" for i in maps} | {"Reveal.tga"}
     alpha = {}
     for name, raw in data.items():
         size = 64 if name == "Reveal.tga" else 256
@@ -19,16 +22,39 @@ def check_borders(data):
         for line in (*rows, *zip(*rows)):
             assert all(abs(x-y) < 128 for x, y in zip(line, line[1:])), name
 
-    # Cross the photographed borders from gray neighbor to colored interior.
+    # Check every texel against the original coverage runs. All four edges
+    # of its bilinear footprint must stay inside the selected map's cells.
+    source = Path(__file__).resolve().parents[1] / "scripts" / "zone_rows.json"
+    grid = json.loads(source.read_text())
+    for map_id in maps:
+        zone = zones[map_id]
+        rows = grid[str(map_id)]
+        x0,y0 = 512-zone.west*.03,512-zone.north*.03
+        left, top = floor(x0)-6, floor(y0)-6
+        dx,dy = (zone.west-zone.east)*.03/256, (zone.north-zone.south)*.03/256
+        for j,line in enumerate(alpha[f"Fog-{map_id}.tga"]):
+            y = y0-top+(j+.5)*dy
+            for k in range(floor(y-dy), floor(y+dy)+1):
+                runs = rows[k]
+                idx = 0
+                for i,value in enumerate(line):
+                    if not value:
+                        continue
+                    x = x0-left+(i+.5)*dx
+                    while idx < len(runs) and runs[idx+1] <= x:
+                        idx += 2
+                    assert idx < len(runs) and runs[idx] <= x-dx and x+dx <= runs[idx+1], (map_id,i,j)
+
+    # Cross the photographed borders from colored neighbor to fogged interior.
     # These traces also catch flipped maps and accidental mask inversion.
     traces = [
-        [alpha["1418.tga"][y][206] for y in range(40, 75)],  # north of Camp Kosh
-        alpha["1427.tga"][125][212:183:-1],                 # east of Dustfire Valley
-        [alpha["1428.tga"][y][226] for y in range(32, 65)],  # north of Terror Wing Path
+        [alpha["Fog-1418.tga"][y][206] for y in range(40, 75)],  # north of Camp Kosh
+        alpha["Fog-1427.tga"][125][212:183:-1],                 # east of Dustfire Valley
+        [alpha["Fog-1428.tga"][y][226] for y in range(32, 65)],  # north of Terror Wing Path
     ]
     for trace in traces:
-        assert trace[0] == 255 and trace[-1] == 0, trace
-        assert all(0 <= x-y <= 40 for x, y in zip(trace, trace[1:])), trace
+        assert trace[0] == 0 and trace[-1] == 255, trace
+        assert all(0 <= y-x <= 40 for x, y in zip(trace, trace[1:])), trace
         assert sum(20 < a < 235 for a in trace) >= 8, trace
 
     # Each exploration piece has a transparent rim and opaque center.
