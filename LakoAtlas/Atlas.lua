@@ -1,7 +1,7 @@
 -- LakoAtlas • one view per native zone, no map routing or replacement pins.
 local addon, ns = ...
 local events = CreateFrame("Frame")
-local defaults = { enabled=true, fog=true, labels=true, zoom=true, follow=false,
+local defaults = { enabled=true, repairs=true, fog=true, labels=true, zoom=true, follow=false,
                    button=true, right=false, friends=true, guild=true, share=false }
 local map, art, canvas, lastID, width, height, metrics, nameScale, lastProblem
 local namePanX, namePanY
@@ -293,6 +293,8 @@ end
 function ns.Toggle(key)
     if defaults[key]==nil then return end
     ns.db[key] = not ns.db[key]
+    -- Rebuild even if the next frame arrives after the delayed mask refresh.
+    if key=="repairs" then metrics=nil end
     if key=="follow" or key=="enabled" then playerReset() end
     ns.UpdateControls()
     if key=="friends" or key=="guild" or key=="share" then
@@ -327,8 +329,8 @@ local function command(msg)
                 zone.name,lastID,background,metrics.buildings,#ns.cityTiles[lastID]))
             return
         end
-        tell(("%s (%d)  •  %d tiles  •  %d/%d map pieces explored  •  %d masks  •  %s"):format(
-            zone.name,lastID,metrics.tiles,metrics.known,metrics.total,metrics.masks,
+        tell(("%s (%d)  •  %d tiles  •  %d/%d map pieces explored  •  %d masks  •  %d repair samples  •  %s"):format(
+            zone.name,lastID,metrics.tiles,metrics.known,metrics.total,metrics.masks,metrics.repairs,
             not metrics.outside and "masks unavailable" or
             (metrics.gray and "unexplored and neighbors gray" or "neighbors gray")))
         return
@@ -344,7 +346,7 @@ local function command(msg)
         tell((ns.caption[key] or key) .. (ns.db[key] and "  |cff65dfbdON|r" or "  OFF"))
         return
     end
-    tell("Open the map with M. /lakoatlas  on | off | fog | labels | zoom | follow | friends | guild | share | social | button | status | refresh")
+    tell("Open the map with M. /lakoatlas  on | off | repairs | fog | labels | zoom | follow | friends | guild | share | social | button | status | refresh")
 end
 
 events:RegisterEvent("ADDON_LOADED")

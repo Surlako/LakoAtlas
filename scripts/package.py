@@ -9,6 +9,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 from lupa.lua51 import LuaRuntime
 from borders import masks
+from repairs import repair_masks
 
 root = Path(__file__).resolve().parents[1]
 folder = root / "LakoAtlas"
@@ -30,7 +31,7 @@ for entry in entries:
     assert path.resolve().is_relative_to(folder) and path.is_file()
     chunk = lua.compile(path.read_text(encoding="utf-8"), name=entry)
     modules[entry] = chunk
-    if entry in ("Data/Terrain.lua", "Data/Cities.lua", "Data/Areas.lua", "Geography.lua"):
+    if entry in ("Data/Terrain.lua", "Data/Cities.lua", "Data/Areas.lua", "Geography.lua", "Data/Repairs.lua", "Repairs.lua"):
         chunk("LakoAtlas", ns)
 assert len(list(ns.zones.keys())) >= 50
 assert set(ns.cityTiles.keys()) == set(range(1453, 1459))
@@ -70,6 +71,8 @@ files += [folder / entry for entry in entries]
 contents = {p.relative_to(root).as_posix():p.read_bytes() for p in files}
 for name, raw in masks(ns):
     contents["LakoAtlas/Boundaries/" + name] = raw
+for name, raw in repair_masks(ns):
+    contents["LakoAtlas/Repairs/" + name] = raw
 with ZipFile(asset, "w") as archive:
     for name in sorted(contents):
         info = ZipInfo(name, (2026, 1, 1, 0, 0, 0))

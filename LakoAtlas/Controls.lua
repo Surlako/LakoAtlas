@@ -5,6 +5,7 @@ local de = GetLocale() == "deDE"
 local function tr(en, german) return de and german or en end
 local caption = {
     enabled  = tr("Detailed terrain", "Gelände anzeigen"),
+    repairs  = tr("Terrain repairs", "Geländekorrekturen"),
     fog      = tr("Unexplored in grayscale", "Unerforscht in Graustufen"),
     labels   = tr("Area names", "Gebietsnamen"),
     zoom     = tr("Extra zoom", "Zusätzlicher Zoom"),
@@ -14,7 +15,7 @@ local caption = {
     share    = tr("Share my position", "Position teilen"),
 }
 ns.caption = caption
-local keys = {"enabled", "fog", "labels", "zoom", "follow", "friends", "guild", "share"}
+local keys = {"enabled", "repairs", "fog", "labels", "zoom", "follow", "friends", "guild", "share"}
 local bar, menu, view, signal, main
 local hasTerrain
 local switches = {}
@@ -162,7 +163,11 @@ function ns.CreateControls(map)
         label(item,caption[key],"GameFontHighlightSmall","LEFT",7,0)
         switches[key]=label(item,"","GameFontHighlightSmall","RIGHT",-7,0)
         item:SetScript("OnClick",function() ns.Toggle(key) end)
-        if key=="fog" then
+        if key=="repairs" then
+            tooltip(item,caption[key],tr(
+                "Soften square edges on land and water in detailed zone maps. Turn off to see the original terrain.",
+                "Glättet eckige Übergänge an Land und im Wasser auf detaillierten Gebietskarten. Schalte die Option aus, um das ursprüngliche Gelände zu sehen."))
+        elseif key=="fog" then
             tooltip(item,caption[key],tr(
                 "Show unexplored areas of the selected zone in grayscale. Neighboring terrain always stays gray.",
                 "Zeigt unerforschte Teile des gewählten Gebiets in Graustufen. Benachbarte Gebiete bleiben immer grau."))

@@ -22,7 +22,7 @@ function issecretvalue(v) return v=="secret" end
 GameTooltip={IsShown=function() return owner~=nil end, GetOwner=function() return owner end}
 UIParent=frame()
 SlashCmdList={}
-LakoAtlasDB={follow=true}
+LakoAtlasDB={follow=true,repairs=false}
 C_MapExplorationInfo=nil
 C_Map={
     GetMapArtLayers=function() return {{layerWidth=1002,layerHeight=668}} end,
@@ -174,3 +174,31 @@ combat=true
 step(0.1,0)
 combat=false
 step(0.1,1)
+-- A saved opt-out survives login. Switching repairs must still redraw on a
+-- slow frame, without resetting follow or moving a stationary player.
+assert(ns.db.repairs==false)
+local draws=0
+ns.DrawTerrain=function()
+    draws=draws+1
+    assert(ns.db.repairs==(draws==1))
+    return {masks=0}
+end
+ns.Toggle("repairs")
+step(1,0)
+assert(draws==1 and ns.db.follow)
+ns.Toggle("repairs")
+step(0.1,0)
+assert(draws==2 and ns.db.follow)
+-- Zooming out to a continent or the world clears our detailed layer. The
+-- repairs switch must never redraw it or pan the native map at these levels.
+ns.Toggle("repairs")
+local clears=0
+ns.ClearTerrain=function() clears=clears+1 end
+for _,id in ipairs({1415,947,1414}) do
+    map.GetMapID=function() return id end
+    step(1,0)
+    ns.Toggle("repairs")
+    step(0.1,0)
+    assert(draws==2 and ns.db.follow)
+end
+assert(clears>0)

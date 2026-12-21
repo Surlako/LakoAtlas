@@ -2,11 +2,15 @@
 
 Detailed terrain on individual zone maps in **World of Warcraft Forever**. Open the map with **M** to see terrain at every zoom level. Unexplored areas appear in grayscale and regain color as your character discovers them.
 
+## Terrain repairs in 0.3.6
+
+LakoAtlas softens 21 land seams and 7 water seams on detailed outdoor maps, including the stepped terrain south of Zul’Gurub and the water near Jaguero Isle. Each repair blends a small sample of nearby terrain over the original tiles. The world, continents, capitals and instances keep their existing maps.
+
+Restart WoW after updating so the client sees the new mask files. To compare the two views, right-click **Terrain** and toggle **Terrain repairs** or type `/lakoatlas repairs`. Repairs start enabled and LakoAtlas remembers your choice.
+
 ## Softer zone borders in 0.3.5
 
 The transition to gray follows the Forever terrain grid. It fades gradually across a border, including the long, straight crossings around Badlands, Searing Gorge and Burning Steppes. Each map uses one continuous border at every zoom. The game still determines which areas you have explored.
-
-Restart WoW after updating so the client can load the new border files.
 
 ## Map controls
 
@@ -52,6 +56,6 @@ Read the [full guide](LakoAtlas/README.md) for all commands, coverage and testin
 
 A push to `main` that changes the addon's files runs the release workflow. Increase `## Version` in [LakoAtlas.toc](LakoAtlas/LakoAtlas.toc) to a new three-part version when an update is ready. The workflow checks the Lua files, builds a single-folder Forever archive and publishes a stable GitHub release. Existing versions are left intact.
 
-To build locally, install `lupa==2.9` and run `python scripts/package.py`. Use the resulting ZIP under `dist/`. The build generates the border masks from `scripts/zone_rows.json`. A copy of the source folder alone lacks these files.
+To build locally, install `lupa==2.9` and run `python scripts/package.py`. Use the resulting ZIP under `dist/`. The build generates border masks from `scripts/zone_rows.json` and repair masks from `LakoAtlas/Data/Repairs.lua`. A copy of the source folder alone lacks these files.
 
 The terrain index, underground capitals and social features use work from OpenMap, credited in [LICENSE-OpenMap.txt](LakoAtlas/LICENSE-OpenMap.txt). City placements and zone borders use data from TerrainWorldMap, credited in [LICENSE-TerrainWorldMap.txt](LakoAtlas/LICENSE-TerrainWorldMap.txt). No game images are bundled.

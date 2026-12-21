@@ -184,7 +184,7 @@ end
 
 -- A file is padded out to a power of two. Use its complete alpha channel for
 -- the mask, but clip the color geometry to the actual (unpadded) rectangle.
-local function paint(layer, tiles, w, h, v)
+local function paint(layer, tiles, w, h, v, fixes)
     local tw, th = layer.tileWidth or 256, layer.tileHeight or 256
     local lw, lh = layer.layerWidth, layer.layerHeight
     local cols = ceil(v.textureWidth / tw)
@@ -198,7 +198,9 @@ local function paint(layer, tiles, w, h, v)
             local left, top = (v.offsetX+dx)/lw, (v.offsetY+dy)/lh
             local right, bottom = left+pw/lw, top+ph/lh
             local mask
-            for _, tile in ipairs(tiles) do
+            for index=1,#tiles+#fixes do
+                local fix = fixes[index-#tiles]
+                local tile = tiles[index] or fix.tile
                 local x0, x1 = max(tile.x,left), min(tile.x+tile.w,right)
                 local y0, y1 = max(tile.y,top), min(tile.y+tile.h,bottom)
                 if (x1-x0)*w > 0.001 and (y1-y0)*h > 0.001 then
@@ -207,7 +209,11 @@ local function paint(layer, tiles, w, h, v)
                         if not mask then break end
                     end
                     local du, dv = (tile.u1-tile.u0)/tile.w, (tile.v1-tile.v0)/tile.h
-                    local t = overlay(mask,edge,"ARTWORK",0,false)
+                    -- Keep the client's discovery shape on every sample. On
+                    -- repairs the second mask is the local feathered outline.
+                    local t = overlay(mask,fix and fix.mask or edge,
+                                      #fixes>0 and "BORDER" or "ARTWORK",
+                                      fix and tile.level or 0,false)
                     place(t, x0*w, y0*h, (x1-x0)*w, (y1-y0)*h)
                     t:SetTexture(tile.id, "CLAMP", "CLAMP", "TRILINEAR")
                     t:SetTexCoord(tile.u0+(x0-tile.x)*du, tile.u0+(x1-tile.x)*du,
@@ -222,13 +228,40 @@ end
 
 local function terrainTile(t,tile,w,h)
     place(t,tile.x*w,tile.y*h,tile.w*w,tile.h*h)
-    t:SetTexture(tile.id,"CLAMP","CLAMP","TRILINEAR")
+    local ok = t:SetTexture(tile.id,"CLAMP","CLAMP","TRILINEAR")
     t:SetTexCoord(tile.u0,tile.u1,tile.v0,tile.v1)
+    return ok~=false
+end
+
+-- Texture regions only. No new frames, mouse handlers or map providers.
+-- Leave the native tile visible if a mask or source texture is unavailable.
+local function drawRepairs(id,w,h,gray)
+    local fixes = {}
+    if not (ns.db and ns.db.repairs and owner.CreateMaskTexture) then return fixes end
+    local list = ns.GetRepairs(id)
+    if not list then return fixes end
+    for _,tile in ipairs(list) do
+        local mask = makeMask(tile.path,tile.mx*w,tile.my*h,tile.mw*w,tile.mh*h)
+        if mask then
+            local t = overlay(mask,nil,"BACKGROUND",tile.level,gray)
+            if terrainTile(t,tile,w,h) then
+                bind(usedOverlays)
+                t:Show()
+                fixes[#fixes+1] = {tile=tile,mask=mask}
+            else
+                blank(t)
+                blank(mask)
+                attached[usedOverlays] = nil
+                usedOverlays,usedMasks = usedOverlays-1,usedMasks-1
+            end
+        end
+    end
+    return fixes
 end
 
 -- A single mask in canvas coordinates keeps the transition continuous across
 -- terrain tiles and through the offshore fill at every pan and zoom level.
-local function shadeNeighbors(id,tiles,w,h,gray)
+local function shadeNeighbors(id,tiles,w,h,gray,fixes)
     local border = makeMask(folder..id..".tga",0,0,w,h)
     if not border then return false end
     local world = ns.zones[id].world
@@ -243,6 +276,12 @@ local function shadeNeighbors(id,tiles,w,h,gray)
     for _,tile in ipairs(tiles) do
         local t = overlay(border,nil,"ARTWORK",1,true)
         terrainTile(t,tile,w,h)
+        bind(usedOverlays)
+        t:Show()
+    end
+    for _,fix in ipairs(fixes) do
+        local t = overlay(border,fix.mask,"ARTWORK",1+fix.tile.level,true)
+        terrainTile(t,fix.tile,w,h)
         bind(usedOverlays)
         t:Show()
     end
@@ -268,15 +307,16 @@ function ns.DrawTerrain(parent, mapID, width, height, explored, layer, desaturat
         t:SetDesaturated(gray)
         t:Show()
     end
+    local fixes = drawRepairs(mapID,width,height,gray)
     if gray then
-        for _, piece in ipairs(pieces) do paint(layer, tiles, width, height, piece) end
+        for _, piece in ipairs(pieces) do paint(layer, tiles, width, height, piece, fixes) end
     end
-    local colored = gray and usedOverlays or usedBase
+    local colored = gray and (usedOverlays-#fixes) or usedBase
     if outside and colored>0 then
-        outside = shadeNeighbors(mapID,tiles,width,height,gray)
+        outside = shadeNeighbors(mapID,tiles,width,height,gray,fixes)
     end
     local structures = ns.cityTiles[mapID]
     if structures then drawCity(structures, width, height, ns.zones[mapID].interior) end
-    return {tiles=usedBase+usedBuildings, buildings=usedBuildings, masks=usedMasks, colored=colored, gray=gray,
+    return {tiles=usedBase+usedBuildings, repairs=#fixes, buildings=usedBuildings, masks=usedMasks, colored=colored, gray=gray,
             outside=outside, known=known, total=#entries, seen=seen}
 end

@@ -226,6 +226,77 @@ assert(#textures==pooled and render(1434).buildings==0)
 ns.ClearTerrain()
 for _, t in ipairs(textures) do assert(not t.shown and not t.file and not t.mask) end
 
+-- Repairs use an independent layer. They must never replace a source tile
+-- or render over continents, cities, the world or an unsupported map.
+do
+    ns.db={repairs=true}
+    for _,id in ipairs({947,1414,1415,2521,1453,1454,1455,1456,1457,1458,99999}) do
+        assert(not ns.GetRepairs(id))
+        if ns.zones[id] then assert(render(id).repairs==0) end
+    end
+    local function shape(m)
+        return m and type(m.file)=="string" and m.file:find("LakoAtlas\\Repairs\\",1,true)
+    end
+    assert(#ns.repairViews==28)
+    for group,view in ipairs(ns.repairViews) do
+        local id, visible = view[1],0
+        local list=assert(ns.GetRepairs(id))
+        for _,patch in ipairs(list) do
+            if patch.group==group then visible=visible+1 end
+            assert(patch.x>=0 and patch.y>=0 and patch.w>0 and patch.h>0)
+            assert(patch.x+patch.w<=1.000001 and patch.y+patch.h<=1.000001)
+            for _,uv in ipairs({patch.u0,patch.u1,patch.v0,patch.v1}) do
+                assert(uv>=-0.000001 and uv<=1.000001)
+            end
+        end
+        assert(visible>0,"Repair missing on its own map "..group)
+        local m=render(id,nil,false)
+        assert(m.tiles==#ns.GetTiles(id) and m.repairs==#list and m.outside)
+        local samples, gray=0,0
+        for _,t in ipairs(textures) do
+            if t.shown and shape(t.mask) then
+                assert(t.layer=="BACKGROUND" and not t.gray and not t.edge)
+                samples=samples+1
+            elseif t.shown and shape(t.edge) then
+                assert(t.layer=="ARTWORK" and t.order<=7 and t.gray)
+                assert(t.mask.file==path..id..".tga")
+                gray=gray+1
+            end
+        end
+        assert(samples==#list and gray==#list)
+    end
+    local fresh=render(1434)
+    assert(fresh.gray and fresh.colored==0 and fresh.masks==fresh.repairs and fresh.repairs>0)
+    for _,t in ipairs(textures) do
+        if t.shown and shape(t.mask) then assert(t.gray) end
+    end
+    local entries=ns.areas[1434]
+    ns.areas[1434]={{"1002:668:0:0"},{"100:100:100:100"}}
+    local part=render(1434,{{textureWidth=1002,textureHeight=668,offsetX=0,offsetY=0,
+        fileDataIDs={101,102,103,104,105,106,107,108,109,110,111,112}}})
+    ns.areas[1434]=entries
+    assert(part.gray and part.known==1 and part.colored>0)
+    ns.RefreshMasks()
+    local reveals=0
+    for _,t in ipairs(textures) do
+        if t.shown and t.layer=="BORDER" and t.order>0 then
+            assert(not t.gray and shape(t.edge) and type(t.mask.file)=="number")
+            reveals=reveals+1
+        end
+    end
+    assert(reveals>=fresh.repairs)
+    reject=ns.GetRepairs(1434)[1].path
+    local missing=render(1434,nil,false)
+    assert(missing.tiles==fresh.tiles and missing.repairs==fresh.repairs-1)
+    reject=nil
+    ns.db.repairs=false
+    assert(render(1434,nil,false).repairs==0)
+    checkLayers(1434,false,668,446)
+    ns.ClearTerrain()
+    for _,t in ipairs(textures) do assert(not t.shown and not t.file and not t.mask and not t.edge) end
+    ns.db=nil
+end
+
 -- Older installations do not have the 16 later Orgrimmar pieces.
 function GetBuildInfo() return "1.60.1", "70245" end
 modules["Layers.lua"]("LakoAtlas",ns)
