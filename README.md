@@ -2,6 +2,10 @@
 
 Detailed terrain on individual zone maps in **World of Warcraft Forever**. Open the map with **M** to see terrain at every zoom level.
 
+## Waypoint fix in 0.3.9
+
+Opening the map with a waypoint could trigger a blocked `SetPassThroughButtons` call during combat. LakoAtlas now waits until combat ends to configure right-clicks on the waypoint. You can right-click beside it to zoom out in the meantime.
+
 ## Neighboring zones in 0.3.7
 
 Neighboring zones always appear in full color, including on a fresh character. **Unexplored in grayscale** now applies only to the zone you open. Turn it off for full color everywhere. Restart WoW after updating to load the new exploration masks.

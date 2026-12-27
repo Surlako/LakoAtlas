@@ -283,11 +283,58 @@ local function changeMap()
     end
 end
 
+-- Forever's AcquirePin marks the canvas dirty after taking a pin from
+-- the pool and before it asks the pin to configure right-clicks. The
+-- latter can be blocked in combat after the map has been panned or zoomed.
+-- Defer only that setup on the active user waypoint. Leave the protected
+-- setter, shared mixins, other pins and the waypoint provider untouched.
+local waypointTemplate = "WaypointLocationPinTemplate"
+local waypointCheck
+local waiting = setmetatable({}, {__mode="k"})
+
+local function deferWaypoint(pin,...)
+    if not InCombatLockdown() then
+        waiting[pin]=false
+        return waypointCheck(pin,...)
+    end
+    waiting[pin]={n=select("#",...),...}
+end
+
+local function prepareWaypoint()
+    if not InCombatLockdown() then return end
+    for pin in map:EnumeratePinsByTemplate(waypointTemplate) do
+        if not pin:IsForbidden() and pin.pinTemplate==waypointTemplate
+           and pin:GetMap()==map and pin.CheckMouseButtonPassthrough==waypointCheck then
+            waiting[pin]=false
+            pin.CheckMouseButtonPassthrough=deferWaypoint
+        end
+    end
+end
+
+local function finishWaypoints()
+    if InCombatLockdown() then return end
+    for pin,args in pairs(waiting) do
+        waiting[pin]=nil
+        if not pin:IsForbidden() and pin.CheckMouseButtonPassthrough==deferWaypoint then
+            pin.CheckMouseButtonPassthrough=waypointCheck
+            -- A removed waypoint may already have returned to its pool.
+            if args and pin.pinTemplate==waypointTemplate and pin:GetMap()==map then
+                waypointCheck(pin,unpack(args,1,args.n))
+            end
+        end
+    end
+end
+
 local function attach()
     if map then return end
     local frame = WorldMapFrame
     if not (frame and frame.ScrollContainer and frame.GetPinFrameLevelsManager) then return end
     map = frame
+    waypointCheck=MapCanvasPinMixin and MapCanvasPinMixin.CheckMouseButtonPassthrough
+    if type(waypointCheck)=="function" and map.EnumeratePinsByTemplate
+       and map.ScrollContainer.MarkCanvasDirty and hooksecurefunc then
+        hooksecurefunc(map.ScrollContainer,"MarkCanvasDirty",prepareWaypoint)
+    end
     ns.CreateControls(map)
     map:HookScript("OnShow",opened)
     map:HookScript("OnHide",closed)
@@ -364,6 +411,7 @@ events:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 events:RegisterEvent("ZONE_CHANGED")
 events:RegisterEvent("MAP_EXPLORATION_UPDATED")
 events:SetScript("OnEvent",function(_,event,name)
+    if event=="PLAYER_REGEN_ENABLED" then finishWaypoints() end
     if event=="ADDON_LOADED" and name==addon then
         if type(LakoAtlasDB)~="table" then LakoAtlasDB={} end
         ns.db = LakoAtlasDB
