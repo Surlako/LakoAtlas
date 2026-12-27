@@ -1,7 +1,14 @@
 -- Simulate both ends of OpenMapLoc with no real game connection.
 local ns,modules=...
 local now,instance,offline,grouped=10,false,false,false
-local frames,handlers,tickers,sent={},{},{},{}
+local frames,handlers,tickers,sent,delayed={},{},{},{},{}
+local restricted,lockdown,playerX=false,false,0.248
+local combat,interface=false,16002
+function InCombatLockdown() return combat end
+function GetBuildInfo() return "1.60.1","71542","",interface end
+local denied,attempts={},{}
+local secret={}
+function issecretvalue(value) return value==secret end
 local widget={}
 widget.__index=widget
 function CreateFrame(_,_,parent)
@@ -59,24 +66,39 @@ local friends={
 C_FriendList={GetNumFriends=function() return #friends end,GetFriendInfoByIndex=function(i) return friends[i] end}
 WOW_PROJECT_ID=100
 function BNGetNumFriends() return 2 end
-function BNGetInfo() return nil,"",555 end
+function BNGetInfo() return nil,"",555,"",false,false,false,offline end
+local bnConnected=true
 C_BattleNet={
-    GetAccountInfoByID=function(id) assert(id==555) return {appearOffline=offline} end,
+    -- The third opaque ID can resolve to unrelated status. Only self counts.
+    GetAccountInfoByID=function() return {appearOffline=false} end,
     GetFriendAccountInfo=function(i) return {gameAccountInfo={characterName="Bn"..i,areaName=area,
         realmName="CAMWOWEU3Realm8PvP",gameAccountID=i+100,clientProgram="WoW",wowProjectID=100,
-        isOnline=true,factionName=i==1 and "Alliance" or "Horde"}} end
+        isOnline=bnConnected,factionName=i==1 and "Alliance" or "Horde"}} end
 }
-C_Timer={NewTicker=function(_,fn) tickers[#tickers+1]=fn end,After=function(_,fn) fn() end}
+C_Timer={NewTicker=function(_,fn) tickers[#tickers+1]=fn end,
+    After=function(seconds,fn) delayed[#delayed+1]={at=now+seconds,run=fn} end}
+local status={Success=0,AddonMessageThrottle=3,ChannelThrottle=8,GeneralError=9,AddOnMessageLockdown=11}
+Enum=Enum or {}
+Enum.SendAddonMessageResult=status
 local function send(prefix,text,channel,target)
     assert(prefix=="OpenMapLoc")
-    sent[#sent+1]={text=text,channel=channel,target=target}
+    local msg={text=text,channel=channel,target=target,at=now}
+    attempts[#attempts+1]=msg
+    local code=denied[channel]
+    if code=="error" then error("simulated failure") end
+    if code then return code end
+    sent[#sent+1]=msg
+    return status.Success
 end
-function BNSendGameData(id,prefix,text) send(prefix,text,"BN",id) end
-C_ChatInfo={RegisterAddonMessagePrefix=noop,SendAddonMessage=send}
+BNSendGameData=nil
+C_BattleNet.SendGameData=function(id,prefix,text) return send(prefix,text,"BN",id) end
+C_ChatInfo={RegisterAddonMessagePrefix=noop,SendAddonMessage=send,
+    AreOutgoingAddonChatMessagesRestricted=function() return restricted end,
+    InChatMessagingLockdown=function() return lockdown end}
 C_Map={
     GetMapInfo=function(id) return {name=id==1434 and area or ns.zones[id].name} end,
     GetBestMapForUnit=function() return 1434 end,
-    GetPlayerMapPosition=function() return {GetXY=function() return 0.248,0.567 end} end,
+    GetPlayerMapPosition=function() return {GetXY=function() return playerX,0.567 end} end,
     GetMapRectOnMap=function(id,view)
         if id==1434 and view==1415 then return 0.2,0.4,0.6,0.8 end
     end
@@ -104,6 +126,9 @@ local function step(n)
     for i=1,n or 1 do
         now=now+0.5
         for _,fn in ipairs(tickers) do fn() end
+        for j=#delayed,1,-1 do
+            if now>=delayed[j].at then table.remove(delayed,j).run() end
+        end
         for _,f in ipairs(frames) do if f.OnUpdate then f:OnUpdate(0.5) end end
     end
 end
@@ -123,20 +148,46 @@ local function verify(dots,people)
     assert(a==dots and b==people,("got %d dots and %d listed, expected %d and %d"):format(a,b,dots,people))
     return one,badge
 end
-local function messages(kind)
+local function messages(kind,channel,log)
     local n=0
-    for _,msg in ipairs(sent) do if msg.text:sub(1,2)==kind then n=n+1 end end
+    for _,msg in ipairs(log or sent) do
+        if msg.text:sub(1,2)==kind and (not channel or msg.channel==channel) then n=n+1 end
+    end
     return n
 end
 local function hear(name,text,channel)
     fire(type(name)=="number" and "BN_CHAT_MSG_ADDON" or "CHAT_MSG_ADDON","OpenMapLoc",text,channel or "WHISPER",name)
 end
+-- Discovery must also respect presence and both public chat restrictions.
+offline=true
 local _,badge=verify(0,4) -- guild/friend overlap, self, offline and opposite faction
+offline=secret
+step(2)
+offline=nil
+step(2)
+local selfInfo=BNGetInfo
+BNGetInfo=nil
+step(2)
+BNGetInfo=selfInfo
+offline,restricted=false,true
+step(2)
+-- On 16001 the realm-wide flag can remain set even outside lockdown.
+interface,combat=16001,true
+step(2)
+combat,lockdown=false,true
+step(2)
+lockdown=secret
+step(2)
+restricted,lockdown=secret,false
+step(2)
+assert(#attempts==0)
+restricted=true
 assert(badge.edge.file==1523129 and badge.count.text=="4")
 C_Texture={GetAtlasInfo=function() return {} end}
 RAID_CLASS_COLORS={DRUID={r=1,g=0.49,b=0.04}}
 step(4)
-assert(messages("H1")==3 and messages("L1")==0)
+assert(messages("H1")==3 and messages("H1","BN")==1 and messages("L1")==0)
+restricted=false
 local packet="L1\t1434\t0.2500\t0.5000\tDRUID\t60"
 hear("Stranger",packet)
 hear("Tree",packet,"GUILD")
@@ -203,3 +254,166 @@ step(8)
 assert(messages("L0")==6 and messages("L1")==6)
 verify(0,0)
 map:OnHide()
+
+local function share(value)
+    ns.db.share=value
+    ns.RefreshSocial()
+end
+
+-- A closed map still shares when enabled. No transport may attempt to send
+-- during either chat restriction, even if a location is already queued.
+sent,attempts={},{}
+restricted,combat=true,true
+share(true)
+step(6)
+combat,lockdown=false,true
+step(6)
+lockdown,offline=false,true
+step(6)
+offline=secret
+step(6)
+share(false)
+offline=false
+step(10)
+assert(#attempts==0)
+
+-- A seven-result client needs matching self identity and both presence
+-- flags. A lookup returning an unrelated account cannot enable sharing.
+local lookup=C_BattleNet.GetAccountInfoByID
+BNGetInfo=function() return nil,"Self#123",555,"",false,false,false end
+local legacy={battleTag="Other#456",appearOffline=false,gameAccountInfo={isAppearOffline=false}}
+C_BattleNet.GetAccountInfoByID=function() return legacy end
+share(true)
+step(6)
+legacy.battleTag,legacy.gameAccountInfo.isAppearOffline="Self#123",true
+step(6)
+assert(#attempts==0)
+legacy.gameAccountInfo.isAppearOffline=false
+step(8)
+assert(messages("L1")==3)
+share(false)
+step(8)
+assert(messages("L0")==3)
+BNGetInfo,C_BattleNet.GetAccountInfoByID=selfInfo,lookup
+sent,attempts={},{}
+
+-- A failed send must not create a pending revocation. Include a Lua error
+-- and a hidden return code in addition to an explicit transport rejection.
+denied={GUILD=status.GeneralError,WHISPER="error",BN=secret}
+share(true)
+step(8)
+assert(#attempts==3 and #sent==0)
+share(false)
+step(8)
+assert(messages("L0",nil,attempts)==0)
+
+-- Throttles affect the entire sender. Resuming must use fresh coordinates.
+sent,attempts,denied={},{},{GUILD=status.AddonMessageThrottle}
+share(true)
+step(9)
+assert(#attempts==1 and attempts[1].channel=="GUILD" and #sent==0)
+denied,playerX={},0.321
+step(8)
+assert(messages("L1")==3 and messages("L1","BN")==1)
+for _,msg in ipairs(sent) do
+    assert(msg.at-attempts[1].at>=5 and msg.text:find("0.3210",1,true))
+end
+
+-- Simulate both transports reporting a denial after the public checks.
+-- No confirmed L0 is lost. No retry contains a position after opt-out.
+denied={GUILD=status.AddOnMessageLockdown,WHISPER="error",BN=status.ChannelThrottle}
+share(false)
+step(24)
+assert(messages("L0")==0)
+for _,channel in ipairs({"GUILD","WHISPER","BN"}) do
+    assert(messages("L0",channel,attempts)>=1)
+end
+denied={}
+step(70)
+assert(messages("L0")==3 and messages("L1")==3)
+local accepted=#attempts
+step(30)
+assert(#attempts==accepted)
+
+-- A persistently denied removal backs off and expires with the old dot.
+sent,attempts={},{}
+share(true)
+step(8)
+assert(messages("L1")==3)
+local first=sent[1]
+assert(first.channel=="GUILD")
+denied.GUILD=status.GeneralError
+share(false)
+step(310)
+local retries=messages("L0","GUILD",attempts)
+assert(retries>=2 and retries<=8 and messages("L0")==2)
+for _,msg in ipairs(attempts) do
+    if msg.channel=="GUILD" and msg.text=="L0" then assert(msg.at-first.at<150) end
+end
+denied={}
+step(30)
+assert(messages("L0","GUILD",attempts)==retries)
+
+-- Offline suppresses all traffic, even removals. When privacy returns
+-- to visible before expiry, the only pending payload is a withdrawal.
+sent,attempts={},{}
+share(true)
+step(8)
+assert(messages("L1")==3)
+offline=true
+share(false)
+step(12)
+assert(#attempts==3)
+offline=false
+step(8)
+assert(messages("L0")==3 and #attempts==6)
+
+-- A queued removal can also expire while the client forbids sending.
+sent,attempts={},{}
+share(true)
+step(8)
+assert(messages("L1")==3)
+lockdown=true
+share(false)
+step(310)
+lockdown=false
+step(8)
+assert(#attempts==3 and messages("L0")==0)
+
+-- A hello can queue a position immediately before a friend is removed.
+-- Deliver the roster event now and the debounced refresh one second later.
+share(true)
+step(26)
+sent,attempts={},{}
+hear("Tree","H1")
+friends[2]=nil
+fire("FRIENDLIST_UPDATE")
+fire("FRIENDLIST_UPDATE")
+assert(#delayed==1)
+step()
+assert(#attempts==0 and #delayed==1)
+step(4)
+assert(#attempts==0 and #delayed==0)
+hear(101,"H1")
+bnConnected=false
+fire("BN_FRIEND_LIST_SIZE_CHANGED")
+step()
+assert(#attempts==0 and #delayed==1)
+step(4)
+hear(101,"H1")
+hear("Tree","H1")
+step(10)
+assert(#attempts==0)
+playerX=0.51
+step(6)
+assert(#attempts==1 and sent[1].channel=="GUILD")
+
+-- OpenMap owns the same protocol and must remain the sole sender.
+local addons=C_AddOns
+C_AddOns={IsAddOnLoaded=function(name) return name=="OpenMap" end}
+share(false)
+step(8)
+share(true)
+step(8)
+assert(#attempts==1)
+C_AddOns=addons

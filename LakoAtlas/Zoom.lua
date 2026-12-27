@@ -12,12 +12,15 @@ end
 
 -- Undo only entries we can identify by reference, preserving anything added
 -- later by a different addon. Blizzard allocates a new array on each resize.
-local function withdraw(levels)
-    if levels ~= applied then return end
+local function withdraw(levels,hidden)
+    if not applied or levels ~= applied or not ns.BeginViewChange(map,container) then return end
     for i = #levels, 1, -1 do
         if owned[levels[i]] then table.remove(levels, i) end
     end
     applied, owned = nil, nil
+    -- On hide Blizzard discards the current scale and resets on reopen.
+    -- Do not write another pan or zoom target into a hidden controller.
+    if hidden then return end
     local ceiling = levels[#levels] and levels[#levels].scale
     if not positive(ceiling) then return end
     local current = container.currentScale
@@ -46,7 +49,7 @@ end
 
 local function extend(levels,base)
     local last, cap = levels[#levels], base * MAX_FACTOR
-    if last.scale >= cap then return end
+    if last.scale >= cap or not ns.BeginViewChange(map,container) then return end
 
     -- Keep the most detailed art layer and the same canvas coordinates.
     -- Geometric spacing prevents the final wheel step becoming a tiny nudge.
@@ -86,11 +89,6 @@ function ns.RememberZoom(id)
     view.y=coord(container.currentScrollY) or coord(container.targetScrollY) or 0.5
 end
 
-function ns.CloseZoom(id)
-    ns.RememberZoom(id)
-    wanted,ready,restoring=nil,nil,nil
-end
-
 local function restore(levels,base,view)
     if type(view)~="table" or not positive(view.factor) or not container.InstantPanAndZoom then return end
     -- Blizzard resets to the first stop on open. A different target means
@@ -105,31 +103,44 @@ local function restore(levels,base,view)
             scale=level.scale
         end
     end
-    if scale==levels[1].scale then return end
-    if container.SetZoomTarget then container:SetZoomTarget(scale) end
+    -- InstantPanAndZoom sets current and target scale itself. Avoid an
+    -- extra write to the native zoomTarget, especially across a reopen.
+    if scale==levels[1].scale or not ns.BeginViewChange(map,container) then return end
     container:InstantPanAndZoom(scale,coord(view.x) or 0.5,coord(view.y) or 0.5,true)
 end
 
-local function refresh()
-    pending = false
-    if not map:IsShown() then return end
-    if InCombatLockdown() then
-        if not afterCombat then
-            afterCombat = CreateFrame("Frame")
-            afterCombat:SetScript("OnEvent", function(self)
-                self:UnregisterEvent("PLAYER_REGEN_ENABLED")
-                refresh()
-            end)
-        end
-        afterCombat:RegisterEvent("PLAYER_REGEN_ENABLED")
-        return
+local refresh
+local function waitForCombat()
+    if not afterCombat then
+        afterCombat = CreateFrame("Frame")
+        afterCombat:SetScript("OnEvent", function(self)
+            self:UnregisterEvent("PLAYER_REGEN_ENABLED")
+            refresh()
+        end)
     end
+    afterCombat:RegisterEvent("PLAYER_REGEN_ENABLED")
+end
+
+function ns.CloseZoom(id)
+    ns.RememberZoom(id)
+    wanted,ready,restoring=nil,nil,nil
+    if not applied then return end
+    if InCombatLockdown() then waitForCombat() return end
+    if ns.CanEditView(map,container) then withdraw(container.zoomLevels,true) end
+end
+
+refresh = function()
+    pending = false
+    if InCombatLockdown() then waitForCombat() return end
+    if not ns.CanEditView(map,container) then return end
     local levels = container.zoomLevels
     if applied ~= levels then applied, owned = nil, nil end
     ready=nil
     if type(levels) ~= "table" or #levels == 0 then return end
+    if not map:IsShown() then withdraw(levels,true) return end
     local id = map:GetMapID()
-    if not wanted or (issecretvalue and issecretvalue(id)) or id~=wanted or gamepad() then
+    if issecretvalue and issecretvalue(id) then return end
+    if not wanted or id~=wanted or gamepad() then
         withdraw(levels)
         return
     end

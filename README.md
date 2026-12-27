@@ -2,9 +2,15 @@
 
 Detailed terrain on individual zone maps in **World of Warcraft Forever**. Open the map with **M** to see terrain at every zoom level.
 
-## Waypoint fix in 0.3.9
+## Combat and sharing fixes in 0.3.10
 
-Opening the map with a waypoint could trigger a blocked `SetPassThroughButtons` call during combat. LakoAtlas now waits until combat ends to configure right-clicks on the waypoint. You can right-click beside it to zoom out in the meantime.
+- The map keeps showing waypoints and Blizzard quest pins during combat. When WoW restricts mouse settings, LakoAtlas defers their setup until combat ends. Right-click beside a newly added pin to zoom out in the meantime.
+- Saved zoom and Follow player use the same combat checks. Closing the map releases LakoAtlas's extra wheel steps as soon as combat allows. Each zone still remembers its view.
+- Sharing pauses during combat and chat lockdown, when Battle.net shows you offline or when your status is unavailable. LakoAtlas checks the refreshed friends list before sending queued coordinates and uses the current Battle.net messaging API.
+- If WoW rejects a request to remove a dot, LakoAtlas retries while the dot can still be visible. A previous position expires after 150 seconds without updates.
+- If terrain loads slowly, LakoAtlas shows the native map while it retries. Reopen the map or use `/latlas refresh` to try again.
+
+From 0.3.9, update through WowUp and type `/reload`. Your saved settings carry over.
 
 ## Neighboring zones in 0.3.7
 

@@ -296,23 +296,25 @@ local function update()
 end
 
 local events=CreateFrame("Frame")
-local queued=false
 local function changed(_,event)
     if event=="PLAYER_LOGIN" then
         ns.RefreshSocial()
     elseif event=="GROUP_ROSTER_UPDATE" then
         dirty=true
-    elseif ns.db and (ns.db.friends or ns.db.guild or ns.db.share) and not queued then
-        queued=true
+    elseif ns.db and ns.NeedsRoster() and not ns.rosterPending then
+        -- The sender ticks twice during this debounce. Do not send queued
+        -- coordinates to a friend who may already have left the roster.
+        ns.rosterPending=true
         C_Timer.After(1,function()
-            queued=false
             ns.RefreshSocial()
+            ns.rosterPending=false
         end)
     end
 end
 events:SetScript("OnEvent",changed)
 for _,event in ipairs({"PLAYER_LOGIN","PLAYER_ENTERING_WORLD","GUILD_ROSTER_UPDATE","PLAYER_GUILD_UPDATE",
     "FRIENDLIST_UPDATE","BN_FRIEND_INFO_CHANGED","BN_FRIEND_ACCOUNT_ONLINE","BN_FRIEND_ACCOUNT_OFFLINE",
+    "BN_FRIEND_LIST_SIZE_CHANGED","BN_CONNECTED","BN_DISCONNECTED","BN_INFO_CHANGED",
     "GROUP_ROSTER_UPDATE"}) do
     pcall(events.RegisterEvent,events,event)
 end

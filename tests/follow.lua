@@ -32,9 +32,16 @@ local calls=0
 local sc={Child=frame(), currentScale=2, baseScale=1, targetScale=2,
     currentScrollX=0.5,currentScrollY=0.5,scrollXExtentsMin=0.25,scrollXExtentsMax=0.75,
     scrollYExtentsMin=0.25,scrollYExtentsMax=0.75}
+sc.MarkCanvasDirty=noop
+MapCanvasPinMixin={CheckMouseButtonPassthrough=noop}
+function hooksecurefunc(obj,k,fn)
+    assert(obj==sc and k=="MarkCanvasDirty")
+    obj[k]=fn
+end
 function sc:IsMouseOver() return overMap end
 function sc:IsPanning() return self.dragging end
 function sc:SetPanTarget(x,y)
+    assert(not combat)
     calls=calls+1
     self.targetScrollX,self.targetScrollY=x,y
 end
@@ -142,6 +149,7 @@ step(5.1,1)
 -- The longer manual delay survives a short hover, and a late hover
 -- extends it. Ordinary zoom does not schedule another pause.
 sc.dragging=true
+sc.targetScrollX=0.53
 step(1,0)
 sc.dragging=false
 step(1,0)
@@ -151,6 +159,7 @@ focus={}
 step(17.9,0)
 step(0.2,1)
 sc.dragging=true
+sc.targetScrollX=0.55
 step(1,0)
 sc.dragging=false
 step(1,0)
@@ -159,7 +168,7 @@ step(19,0)
 focus={}
 step(4.9,0)
 step(0.2,1)
-sc.targetScale=3
+sc.targetScale,sc.targetScrollX=3,0.57
 step(1,0)
 sc.currentScale=3
 step(1,1)
@@ -196,6 +205,7 @@ sc.currentScrollX=sc.targetScrollX
 step(1,0)
 owner=nil
 map:OnHide()
+sc.targetScrollX,sc.targetScrollY=0.5,0.5
 map:OnShow()
 step(0.1,1)
 focus={{pinTemplate="QuestPinTemplate"}}

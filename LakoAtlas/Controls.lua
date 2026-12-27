@@ -177,8 +177,8 @@ function ns.CreateControls(map)
                 "Über Questsymbolen von Naowh Forever, Questie und Blizzard sowie blauen Questgebieten pausiert die Karte. Sie folgt dir wieder 5 Sekunden, nachdem du die Maus wegbewegst, oder 20 Sekunden nach dem Verschieben der Karte."))
         elseif key=="share" then
             tooltip(item,caption[key],tr(
-                "Send your exact position to your guild and compatible friends on all characters, even with the map closed. Off by default. Paused in instances.",
-                "Teilt die genaue Position aller deiner Charaktere mit Gilde und kompatiblen Freunden, auch bei geschlossener Karte. Standardmäßig aus. In Instanzen pausiert."))
+                "Share your exact position with your guild and compatible friends on all characters, even with the map closed. Off by default. Paused in combat, in instances, during chat lockdown or when appearing offline.",
+                "Teilt die genaue Position aller deiner Charaktere mit Gilde und kompatiblen Freunden, auch bei geschlossener Karte. Standardmäßig aus. Pausiert im Kampf, in Instanzen, bei Chatsperren und im Unsichtbarmodus."))
         elseif key=="friends" or key=="guild" then
             tooltip(item,caption[key],tr(
                 "Hover over a badge to see who is in the zone. Class-colored dots show shared positions. This option keeps your own position private unless you enable sharing.",

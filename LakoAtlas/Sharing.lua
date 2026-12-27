@@ -7,7 +7,7 @@ local PREFIX, TTL = "OpenMapLoc", 150
 local roster, live, known, greeted = {}, {}, {}, {}
 local pending, order, sent = {}, {}, {}
 local guild = {} -- private queue key for the guild channel
-local started, last, nextCheck, expiry = false, nil, 0, math.huge
+local started, last, nextCheck, expiry, sendAfter = false, nil, 0, math.huge, 0
 
 local function secret(v)
     return issecretvalue and issecretvalue(v)
@@ -33,23 +33,52 @@ function ns.SharedPosition(key)
     if p and enabled(roster[key]) and GetTime()-p.at < TTL then return p end
 end
 
-local function online()
-    if BNGetInfo and C_BattleNet and C_BattleNet.GetAccountInfoByID then
-        local ok, account, _, toon = pcall(BNGetInfo)
-        if not ok then return false end
-        local info = plain(account) and read(C_BattleNet.GetAccountInfoByID, account)
-        if not info and plain(toon) then info=read(C_BattleNet.GetAccountInfoByID, toon) end
-        if type(info)=="table" then
-            if secret(info.appearOffline) or info.appearOffline or secret(info.gameAccountInfo) then return false end
-        else
-            info=nil
+local function presence(...)
+    -- Forever's SocialUIUtil uses the eighth result for our own presence.
+    -- Never fall back on an inaccessible or unknown value in that slot.
+    local ok, account, tag, game, _, _, _, _, offline = ...
+    if not ok then return false end
+    if select("#",...)>=9 then return plain(offline)==false end
+
+    -- Older clients return only seven values. A lookup by an opaque ID
+    -- alone is ambiguous. Verify the account locally before trusting it.
+    if type(plain(tag))~="string" or tag=="" or not C_BattleNet then return false end
+    for _,id in ipairs({plain(account) or false,plain(game) or false}) do
+        if type(id)=="number" then
+            local info=read(C_BattleNet.GetAccountInfoByID,id)
+            if type(info)=="table" and plain(info.battleTag)==tag then
+                local character=plain(info.gameAccountInfo)
+                return plain(info.appearOffline)==false and type(character)=="table"
+                    and plain(character.isAppearOffline)==false
+            end
         end
-        local game = info and info.gameAccountInfo
-        if not game and plain(toon) then game=read(C_BattleNet.GetGameAccountInfoByID, toon) end
-        if type(game)=="table" and (secret(game.isAppearOffline) or game.isAppearOffline) then return false end
-        if not (info and info.appearOffline==false) and not (type(game)=="table" and game.isAppearOffline==false) then return false end
     end
-    return true
+    return false
+end
+
+local function online()
+    return BNGetInfo and presence(pcall(BNGetInfo))
+end
+
+local function foreverClient()
+    if not GetBuildInfo then return false end
+    local version,_,_,interface=GetBuildInfo()
+    return version=="1.60.1" and interface==16001
+end
+
+local function canSend()
+    if not (Enum and Enum.SendAddonMessageResult and C_ChatInfo)
+       or read(InCombatLockdown)~=false
+       or read(C_ChatInfo.InChatMessagingLockdown)~=false then return false end
+    -- On Forever 16001 the realm flag can stay true outside lockdown.
+    -- Only the native API can confirm acceptance. Never switch channels
+    -- after a refusal. Unknown status and other clients fail closed.
+    local flag=read(C_ChatInfo.AreOutgoingAddonChatMessagesRestricted)
+    return flag==false or (flag==true and foreverClient())
+end
+
+function ns.NeedsRoster()
+    return ns.db.friends or ns.db.guild or ns.db.share or next(sent)~=nil
 end
 
 local function valid(map, x, y)
@@ -68,9 +97,10 @@ local function here()
 end
 
 -- Coalesce updates per recipient. Read coordinates at dispatch time.
-local function queue(key, kind)
+local function queue(key, kind, retries)
+    if pending[key] and pending[key].kind==kind then return end
     if not pending[key] then order[#order+1] = key end
-    pending[key] = kind
+    pending[key] = {kind=kind,retries=retries or 0}
 end
 
 local function direct(key)
@@ -89,9 +119,15 @@ local function check(now, visible)
     end
     local map, x, y
     if visible then map, x, y = here() end
+    for key,p in pairs(sent) do
+        if now-p.at>=TTL then
+            sent[key]=nil
+        elseif not map and now>=p.retryAt then
+            queue(key,"L0")
+        end
+    end
     if not map then
         last = nil
-        for key in pairs(sent) do queue(key, "L0") end
         return
     end
     if last then
@@ -105,21 +141,22 @@ local function check(now, visible)
     end
 end
 
-local function sendOne(visible)
+local function sendOne(now)
     local key = table.remove(order, 1)
     if not key then return end
-    local text = pending[key]
+    local message = pending[key]
     pending[key] = nil
-    if not visible and text~="L0" then
-        if text=="H1" then greeted[key]=nil end -- retry after a roster refresh
-        return
-    end
+    local text = message.kind
     local r = roster[key]
     if key == guild then
         if not read(IsInGuild) then sent[key]=nil return end
     elseif not r or not r.friend then return end
     if text == "L1" then
         if key ~= guild and (not known[key] or not direct(key)) then return end
+        if sent[key] and now-sent[key].at<10 then
+            queue(key,"L1",message.retries)
+            return
+        end
         -- Recheck consent, instance and position *after* waiting in the queue.
         local map, x, y = here()
         if not map then return end
@@ -127,15 +164,35 @@ local function sendOne(visible)
         local level = read(UnitLevel, "player")
         text = ("L1\t%d\t%.4f\t%.4f\t%s\t%d"):format(map,x,y,
             ok and type(plain(class))=="string" and class or "", type(level)=="number" and level or 0)
-        sent[key] = true
     elseif text == "L0" then
-        if not sent[key] then return end
-        sent[key] = nil
+        local p=sent[key]
+        if not p or now-p.at>=TTL or now<p.retryAt or here() then return end
     elseif not (ns.db.friends or ns.db.share) then return end
+    local result
     if r and r.bn then
-        if BNSendGameData then pcall(BNSendGameData, r.bn, PREFIX, text) end
+        result=read(C_BattleNet and C_BattleNet.SendGameData, r.bn, PREFIX, text)
     elseif C_ChatInfo and C_ChatInfo.SendAddonMessage and (key==guild or r.whisper) then
-        pcall(C_ChatInfo.SendAddonMessage, PREFIX, text, key==guild and "GUILD" or "WHISPER", r and r.whisper)
+        result=read(C_ChatInfo.SendAddonMessage, PREFIX, text, key==guild and "GUILD" or "WHISPER", r and r.whisper)
+    end
+    -- A successful pcall alone does not mean Blizzard accepted the packet.
+    local status=Enum.SendAddonMessageResult
+    if result==status.Success then
+        if message.kind=="L1" then sent[key]={at=now,retryAt=0} end
+        if message.kind=="L0" then sent[key]=nil end
+        return
+    end
+    local limited=result==status.AddOnMessageLockdown or result==status.AddonMessageThrottle
+        or result==status.ChannelThrottle
+    if limited then sendAfter=now+5 end
+    if message.kind=="L0" then
+        -- check() retries removals only while the last accepted dot can exist.
+        local p=sent[key]
+        p.delay=math.min(30,(p.delay or 2.5)*2)
+        p.retryAt=now+p.delay
+    elseif limited and message.retries<2 then
+        queue(key,message.kind,message.retries+1)
+    elseif message.kind=="H1" then
+        greeted[key]=nil
     end
 end
 
@@ -149,8 +206,8 @@ local function tick()
     if now >= nextCheck then nextCheck=now+2 check(now,visible) end
     if duplicate then
         pending, order, sent = {}, {}, {}
-    elseif #order > 0 then
-        sendOne(visible)
+    elseif #order>0 and visible and not ns.rosterPending and now>=sendAfter and canSend() then
+        sendOne(now)
     end
 end
 
@@ -192,6 +249,17 @@ local function receive(_, event, prefix, text, channel, sender)
 end
 
 function ns.SyncSharing(current)
+    -- Invalidate a queued greeting or update if the character or the
+    -- Battle.net destination changed during the roster refresh.
+    for key,old in pairs(roster) do
+        local r=current[key]
+        if old.friend and (not r or not r.friend or (old.bn or old.whisper)~=(r.bn or r.whisper)) then
+            greeted[key],known[key],sent[key],pending[key]=nil,nil,nil,nil
+        end
+    end
+    for i=#order,1,-1 do
+        if not pending[order[i]] then table.remove(order,i) end
+    end
     roster = current
     if not started then
         started=true
@@ -205,16 +273,10 @@ function ns.SyncSharing(current)
         if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(0.5,tick) end
     end
     for key in pairs(live) do if not enabled(roster[key]) then live[key]=nil end end
-    for key in pairs(greeted) do
-        local r=roster[key]
-        if not r or not r.friend or greeted[key]~=(r.bn or r.whisper) then
-            greeted[key],known[key],sent[key]=nil,nil,nil
-        end
-    end
     if ns.db.friends or ns.db.share then
         for key,r in pairs(roster) do
             if r.friend and (r.bn or r.whisper) and not greeted[key] then
-                greeted[key]=r.bn or r.whisper
+                greeted[key]=true
                 queue(key,"H1")
             end
         end

@@ -9,7 +9,7 @@ local scroll = {MarkCanvasDirty=noop}
 local map = {ScrollContainer=scroll, GetPinFrameLevelsManager=noop, HookScript=noop}
 function map:IsShown() return shown end
 function map:EnumeratePinsByTemplate(name)
-    assert(name==template)
+    if name~=template then return noop end
     return next, active
 end
 function CreateFrame()

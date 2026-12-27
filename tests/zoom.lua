@@ -6,6 +6,13 @@ local id,shown,combat,pad,regen=1434,true,false,false,nil
 local timer,restores=nil,0
 local sc={}
 local map={ScrollContainer=sc,GetMapID=function() return id end,IsShown=function() return shown end}
+function ns.CanEditView(frame,scroll)
+    return not combat and frame==map and scroll==map.ScrollContainer
+end
+function ns.BeginViewChange(frame,scroll)
+    assert(ns.CanEditView(frame,scroll))
+    return true
+end
 C_Map={GetMapArtLayers=function() return {{minScale=1,maxScale=2}} end}
 C_Timer={After=function(_,fn) assert(not timer) timer=fn end}
 InputUtil={IsGamepadUIEnabled=function() return pad end}
@@ -24,6 +31,7 @@ function sc:CreateZoomLevels()
 end
 function sc:SetZoomTarget(s) self.targetScale=s end
 function sc:InstantPanAndZoom(s,x,y,instant)
+    assert(not combat and shown)
     assert(instant and s>=self.baseScale and s<=self.zoomLevels[#self.zoomLevels].scale)
     self.currentScale,self.targetScale=s,s
     self.currentScrollX,self.currentScrollY=x,y
